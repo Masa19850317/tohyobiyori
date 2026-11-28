@@ -4,10 +4,15 @@
 //   /senkyo/都道府県/             都道府県ごとの選挙一覧
 //   /senkyo/都道府県/市区町村/     市区町村ごとの選挙一覧
 //   /senkyo/投票年/選挙名/         選挙ごとのページ
+//   /senkyo/投票年/選挙名/選挙区/   選挙区ごとのページ（選挙区が複数あり、候補者を掲載している選挙区）
+//   /senkyo/YYYY-MM/              月ごとの選挙一覧
+//   /guide/・/guide/…/            選挙の基礎知識（本文は scripts/guide.mjs）
+//   /news/・/kiji/・/column/      ニュース・特集・コラム
 // あわせて index.html の「都道府県から選挙をさがす」リンク（<!--pref-links--> の間）を書き直します。
 // 検索エンジンが選挙ごとのページを見つけられるようにするためのものです。
 // data.js や index.html を変えたら、このスクリプトを実行してから commit してください。
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';
+import {GUIDES,GUIDE_SRC} from './guide.mjs';
 const dir=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 const SITE='https://tohyobiyori.jp';
 const data=fs.readFileSync(path.join(dir,'data.js'),'utf8')+'\n'+(fs.existsSync(path.join(dir,'topics.js'))?fs.readFileSync(path.join(dir,'topics.js'),'utf8'):'');
@@ -17,8 +22,8 @@ const el=()=>({innerHTML:'',textContent:'',hidden:true,classList:{add(){},remove
 const out={};
 const ctx={document:{querySelector:el,querySelectorAll:()=>[],addEventListener(){},getElementById:el,title:''},location:{hash:''},addEventListener(){},window:{scrollTo(){}},scrollTo(){},matchMedia:()=>({matches:false}),MutationObserver:class{observe(){}},console,__out:out};
 vm.createContext(ctx);
-vm.runInContext(data+'\n'+app.trim().replace(/\}\s*$/,';Object.assign(__out,{E,election,ecard,when,fmt,distOf,days,UPDATED,DIST,DD,TP_FEAT,TP_DAILY,TP_ARTS,dItem,dDate,artPage});}'),ctx);
-const {E,election,ecard,when,fmt,distOf,days,UPDATED,DIST,DD,TP_FEAT,TP_DAILY,TP_ARTS,dItem,dDate,artPage}=out;
+vm.runInContext(data+'\n'+app.trim().replace(/\}\s*$/,';Object.assign(__out,{E,election,ecard,when,fmt,distOf,days,UPDATED,DIST,DD,TP_FEAT,TP_DAILY,TP_ARTS,dItem,dDate,artPage,candRows,COLS,columns,kijiList,artUSCR});}'),ctx);
+const {E,election,ecard,when,fmt,distOf,days,UPDATED,DIST,DD,TP_FEAT,TP_DAILY,TP_ARTS,dItem,dDate,artPage,candRows,COLS,columns,kijiList,artUSCR}=out;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -57,14 +62,16 @@ const upFirst=a=>[...a.filter(e=>!past(e)),...a.filter(past).reverse()];
 // 共通部品（index.html から取り出す）
 const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
 const verify=(html.match(/<meta name="google-site-verification"[^>]*>/)||[''])[0];
-const fixLinks=s=>s.replace(/href="#([^"]*)"/g,(m,id)=>`href="${url[id]?encodeURI(url[id]):(id&&id!=='home'?'/#'+id:'/')}"`);
+const STATIC={'news-all':'/news/',kiji:'/kiji/',column:'/column/','a-uscr':'/kiji/a-uscr/'};
+const staticOf=id=>STATIC[id]||(/^k-[a-z0-9-]+$/.test(id)&&TP_ARTS.some(a=>a.id===id)?`/kiji/${id.slice(2)}/`:/^c-[a-z0-9-]+$/.test(id)&&COLS.some(c=>c.id===id)?`/column/${id.slice(2)}/`:'');
+const fixLinks=s=>s.replace(/href="\/?#([^"]*)"/g,(m,id)=>`href="${url[id]?encodeURI(url[id]):staticOf(id)||(id&&id!=='home'?'/#'+id:'/')}"`);
 const header=fixLinks(html.match(/<header>[\s\S]*?<\/header>/)[0].replace(/<button class="ic" id="mbtn"[\s\S]*?<\/button>/,''));
 const footer=fixLinks(html.match(/<footer>[\s\S]*?<\/footer>/)[0]);
 const OG=SITE+'/og.png';
 const cards=a=>`<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${a.map(e=>fixLinks(ecard(e))).join('')}</div>`;
 const crumb=items=>`<div class="crumb">${items.map(([n,u],i)=>i<items.length-1?`<a href="${encodeURI(u)}">${esc(n)}</a>`:esc(n)).join(' ＞ ')}</div>`;
 const crumbLd=items=>({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:items.map(([n,u],i)=>({'@type':'ListItem',position:i+1,name:n,item:SITE+encodeURI(u)}))});
-const prefNav=()=>`<nav class="wrap" aria-label="都道府県から選挙をさがす" style="padding-block:24px"><h2 style="font-size:18px;margin:0 0 10px">都道府県から選挙をさがす</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${prefs.map(p=>`<a href="${encodeURI(prefUrl(p))}">${esc(p)}</a>`).join('')}<a href="/senkyo/">全国の選挙一覧</a></p></nav>`;
+const prefNav=()=>`<nav class="wrap" aria-label="都道府県から選挙をさがす" style="padding-block:24px"><h2 style="font-size:18px;margin:0 0 10px">都道府県から選挙をさがす</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${prefs.map(p=>`<a href="${encodeURI(prefUrl(p))}">${esc(p)}</a>`).join('')}<a href="/senkyo/">全国の選挙一覧</a></p><h2 style="font-size:18px;margin:18px 0 10px">選挙の基礎知識</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${GUIDES.map(g=>`<a href="/guide/${g.slug}/">${esc(g.t)}</a>`).join('')}<a href="/guide/">選挙ガイド</a><a href="/news/">政治・選挙ニュース</a></p></nav>`;
 
 function page({title,desc,canon,body,ld}){
   return `<!DOCTYPE html>
@@ -118,7 +125,7 @@ function schedule(e){
   rows.push(['投票日',fmtw(e.date)+mk,'投票所入場券に書かれた投票所で投票します。']);
   return `<table class="info"><tbody>${rows.map(r=>`<tr><th>${r[0]}</th><td><b>${esc(r[1])}</b><br><span class="meta">${r[2]}</span></td></tr>`).join('')}</tbody></table>`;
 }
-function faq(e){
+function faqQA(e){
   const {names,official}=candNames(e);const s=short(e.name);const done=past(e);
   const local=isPref(prefOf(e));
   const qa=[];
@@ -130,7 +137,21 @@ function faq(e){
   qa.push([`誰が立候補していますか？`,names.length?`${official?'届出のあった候補者':'報道などで立候補の意向が伝えられている人'}は、${names.slice(0,12).join('、')}${names.length>12?` ほか（計${names.length}人）`:''}です。${official?'':'告示日の届出で正式に決まります。'}`:`このサイトではまだ掲載していません。${e.kokuji?`告示日（${fmt(e.kokuji)}${e.mk?'・見込み':''}）の立候補届出後に掲載します。`:''}`]);
   if(local&&e.type!=='統一地方選（後半）')qa.push(['投票できるのはどんな人ですか？','日本国民で満18歳以上、その自治体に引き続き3か月以上住所がある人です。選挙人名簿に登録されている必要があります。']);
   qa.push(['どこで投票できますか？','自宅に届く投票所入場券に書かれた投票所で投票します。入場券を忘れても、本人であることが確認できれば投票できます。']);
-  return `<h2 style="font-size:22px;margin-top:28px">よくある質問</h2>${qa.map(([q,a])=>`<h3 style="font-size:17px;margin:16px 0 4px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join('')}`;
+  return qa;
+}
+const faqHtml=(qa,more='')=>`<h2 style="font-size:22px;margin-top:28px">よくある質問</h2>${qa.map(([q,a])=>`<h3 style="font-size:17px;margin:16px 0 4px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join('')}${more}`;
+const guideMore=`<p style="margin-top:14px" class="meta">くわしくは <a href="/guide/tohyo/">投票のしかた</a>・<a href="/guide/kijitsumae/">期日前投票</a>・<a href="/guide/senkyoken/">選挙権</a> をご覧ください。</p>`;
+function faq(e){return faqHtml(faqQA(e),guideMore);}
+const faqLd=qa=>({'@context':'https://schema.org','@type':'FAQPage',mainEntity:qa.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))});
+// 選挙の構造化データ（Event）。日付が決まっていない選挙には付けない
+function eventLd(e,u,name,desc){
+  if(e.ap)return null;
+  const p=prefOf(e),m=muniOf(e);
+  const org=m?m+'選挙管理委員会':isPref(p)?p+'選挙管理委員会':'';
+  return {'@context':'https://schema.org','@type':'Event',name,description:desc,startDate:e.date,endDate:e.date,
+    eventStatus:'https://schema.org/EventScheduled',eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',
+    location:{'@type':'Place',name:e.pref.replace(' ',''),address:{'@type':'PostalAddress',addressCountry:'JP',...(isPref(p)?{addressRegion:p}:{}),...(m?{addressLocality:m}:{})}},
+    ...(org?{organizer:{'@type':'GovernmentOrganization',name:org}}:{}),url:abs(u),image:OG};
 }
 function related(e){
   const p=prefOf(e),m=muniOf(e);
@@ -141,6 +162,14 @@ function related(e){
   const links=[isPref(p)?`<a href="${encodeURI(prefUrl(p))}">${esc(p)}の選挙一覧</a>`:'',m&&isPref(p)?`<a href="${encodeURI(muniUrl(p,m))}">${esc(m)}の選挙一覧</a>`:'','<a href="/">郵便番号で、あなたが投票できる選挙をさがす</a>'].filter(Boolean);
   return `${groups.map(([t,a])=>`<h2 style="font-size:22px;margin-top:28px">${esc(t)}</h2>${cards(a)}`).join('')}<p style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px">${links.join('')}</p>`;
 }
+
+// 選挙区ごとのページ（選挙区が複数あり、候補者を載せている選挙区だけ）
+const distPages=e=>{const ds=distOf(e);return ds&&ds.length>1?ds.filter(d=>d.c&&d.c.length):[];};
+const dUrl=(e,d)=>`${url[e.id]}${clean(d.n)}/`;
+function distNav(e){const a=distPages(e);if(!a.length)return '';
+  return `<h2 style="font-size:22px;margin-top:28px">選挙区ごとの候補者</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px">${a.map(d=>`<a href="${encodeURI(dUrl(e,d))}">${esc(d.n)}選挙区（定数${d.s}・${d.c.length}人）</a>`).join('')}</p>`;}
+// 市区町村ページ用：その市区町村を含む選挙区
+const distsOfMuni=(p,m)=>list.filter(e=>!past(e)&&prefOf(e)===p&&!muniOf(e)).flatMap(e=>distPages(e).filter(d=>d.a.split('、').includes(m)).map(d=>[e,d]));
 
 const outDir=path.join(dir,'senkyo');
 fs.rmSync(outDir,{recursive:true,force:true});
@@ -155,10 +184,37 @@ for(const e of list){
   const body=fixLinks(election(e))
     .replace(/<div class="crumb">[\s\S]*?<\/div>/,crumb(items))
     .replace(/<h1>([\s\S]*?)<\/h1>/,(x,t)=>`<h1>${t}（${year(e)}年）</h1><p class="meta" style="margin:4px 0 0">${esc(short(e.name))} ${year(e)}｜${esc(e.ap?year(e)+'年'+e.ap:fmt(e.date)+'投票')}</p>`)
-    .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
+    .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`${distNav(e)}<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
   const title=`${short(e.name)} ${year(e)}｜${e.ap?'日程・候補者':'候補者・日程・定数'}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`;
-  write(u,page({title,desc:describe(e),canon:abs(u),body,ld:crumbLd(items)}));
+  const desc=describe(e);
+  write(u,page({title,desc,canon:abs(u),body,ld:[crumbLd(items),eventLd(e,u,`${e.name}（${year(e)}年）`,desc),faqLd(faqQA(e))].filter(Boolean)}));
   sm.push([abs(u),'0.8']);
+  // 選挙区ごとのページ
+  const all=distOf(e)||[];
+  for(const d of distPages(e)){
+    const du=dUrl(e,d),its=[...items,[`${d.n}選挙区`,du]],dn=`${d.n}選挙区`,off=d.off;
+    const names=d.c.map(c=>c.nm);
+    const rate=d.c.length>d.s?`（${(d.c.length/d.s).toFixed(2)}倍）`:d.c.length<=d.s&&off?'（無投票の見込み）':'';
+    const qa=[[`${short(e.name)}の${dn}の定数は？`,`${d.s}人です。区域は${d.a}です。`],
+      [`${dn}には誰が立候補していますか？`,`${off?'届出のあった候補者':'報道などで立候補の意向が伝えられている人'}は、${names.join('、')}の${names.length}人です。${off?'':'告示日の届出で正式に決まります。'}`],
+      [`${dn}の投票日はいつですか？`,e.ap?`まだ決まっていません。${year(e)}年${e.ap}の見込みです。`:`${fmtw(e.date)}${e.mk?'（見込み）':''}です。${e.kokuji?`告示日は${fmtw(e.kokuji)}です。`:''}`]];
+    const others=all.filter(x=>x!==d);
+    const b=`<div class="wrap">${crumb(its)}
+<div class="ehead"><span class="tag">${esc(e.pref)}</span><h1>${esc(e.name)} ${esc(dn)}（${year(e)}年）</h1>
+<div class="kv"><span><b>投票日</b>${when(e)}</span><span><b>告示日</b>${e.kokuji?fmt(e.kokuji)+(e.mk?'（見込み）':''):'未定'}</span><span><b>定数</b>${d.s}</span><span><b>${off?'候補者数':'立候補予定者'}</b>${d.c.length}人${rate}</span><span><b>区域</b>${esc(d.a)}</span></div></div>
+<p>${esc(e.name)}（${esc(short(e.name))}）の${esc(dn)}（${esc(d.a)}）の${off?'候補者':'立候補予定者'}一覧です。定数${d.s}に対して${d.c.length}人が${off?'立候補しています':'立候補の意向を示しています'}。</p>
+<h2 style="font-size:22px;margin-top:20px">${off?'候補者':'立候補予定者'}<span class="meta" style="font-size:13px;font-weight:400">　${off?'届出順':'順不同'}</span></h2>
+${fixLinks(candRows(d,e))}
+<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}
+${faqHtml(qa,guideMore)}
+<h2 style="font-size:22px;margin-top:28px">${esc(short(e.name))}のほかの選挙区</h2>
+<div class="scroll"><table class="cmp dtab"><tr><th>選挙区</th><th>区域</th><th>定数</th><th>人数</th></tr>${others.map(x=>{const has=x.c&&x.c.length;return `<tr><td>${has?`<a href="${encodeURI(dUrl(e,x))}">${esc(x.n)}</a>`:esc(x.n)}</td><td>${esc(x.a)}</td><td>${x.s}</td><td>${has?x.c.length+'人':'<span class="meta">調査中</span>'}</td></tr>`;}).join('')}</table></div>
+<p style="margin-top:20px"><a href="${encodeURI(u)}">${esc(e.name)}の全選挙区・日程</a>　<a href="/">郵便番号で、あなたが投票できる選挙をさがす</a></p>
+<p class="src">このページは ${fmt(today)} 時点のデータです。日程・候補者は変わることがあります。最新の情報は選挙管理委員会でご確認ください。</p></div>`;
+    const dd=`${e.name}の${dn}（${d.a}）。定数${d.s}、${off?'候補者':'立候補予定者'}${d.c.length}人：${names.slice(0,8).join('、')}${names.length>8?' ほか':''}。投票日は${when(e)}。`;
+    write(du,page({title:`${short(e.name)} ${year(e)} ${dn}｜${off?'候補者':'立候補予定者'}${d.c.length}人・定数${d.s}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`,desc:dd,canon:abs(du),body:b,ld:[crumbLd(its),eventLd(e,du,`${e.name} ${dn}（${year(e)}年）`,dd),faqLd(qa)].filter(Boolean)}));
+    sm.push([abs(du),'0.7']);
+  }
 }
 
 // 都道府県ページ・市区町村ページ
@@ -182,6 +238,7 @@ ${ms.length?`<h2 style="font-size:22px;margin-top:24px">市区町村から選ぶ
 <h1>${esc(m)}の選挙（${esc(p)}）</h1>
 <p>${esc(p)}${esc(m)}の${esc(types)}の日程・定数・候補者です。${esc(m)}の有権者が投票する${esc(p)}全体の選挙もあわせて載せています。</p>
 <h2 style="font-size:22px;margin-top:24px">${esc(m)}の選挙</h2>${cards(a)}
+${distsOfMuni(p,m).length?`<h2 style="font-size:22px;margin-top:24px">${esc(m)}の選挙区</h2><ul>${distsOfMuni(p,m).map(([x,d])=>`<li><a href="${encodeURI(dUrl(x,d))}">${esc(x.name)} ${esc(d.n)}選挙区</a>（定数${d.s}・${d.c.length}人・${esc(when(x))}投票）</li>`).join('')}</ul>`:''}
 ${pp.length?`<h2 style="font-size:22px;margin-top:24px">${esc(m)}でも投票する${esc(p)}の選挙</h2>${cards(pp)}`:''}
 <p style="margin-top:20px"><a href="${encodeURI(pu)}">${esc(p)}の選挙一覧</a>　<a href="/">郵便番号で、あなたが投票できる選挙をさがす</a></p>
 <p class="src">最終更新 ${fmt(UPDATED)}。日程は変更されることがあります。最新の情報は${esc(m)}の選挙管理委員会でご確認ください。</p></div>`;
@@ -191,21 +248,51 @@ ${pp.length?`<h2 style="font-size:22px;margin-top:24px">${esc(m)}でも投票す
   }
 }
 
+// 月ごとの一覧（/senkyo/YYYY-MM/）：投票日が決まっている（見込みを含む）選挙
+const ym=e=>e.date.slice(0,7);
+const months=[...new Set(list.filter(e=>!e.ap).map(ym))].sort();
+const curM=today.slice(0,7);
+const mLabel=k=>`${k.slice(0,4)}年${+k.slice(5)}月`;
+const mUrl=k=>`/senkyo/${k}/`;
+const nearMonths=months.filter(k=>k>=curM).slice(0,6);
+const monthLinks=a=>`<p style="display:flex;flex-wrap:wrap;gap:6px 14px">${a.map(k=>`<a href="${mUrl(k)}">${mLabel(k)}の選挙</a>`).join('')}</p>`;
+for(const k of months){
+  const a=list.filter(e=>!e.ap&&ym(e)===k);const ap=list.filter(e=>e.ap&&ym(e)===k);
+  const i=months.indexOf(k),prev=months[i-1],next=months[i+1];
+  const its=[['トップ','/'],['選挙一覧','/senkyo/'],[mLabel(k)+'の選挙',mUrl(k)]];
+  const byDay={};for(const e of a)(byDay[e.date]=byDay[e.date]||[]).push(e);
+  const big=a.filter(e=>!muniOf(e)).map(e=>short(e.name));
+  const b=`<div class="wrap">${crumb(its)}
+<h1>${mLabel(k)}の選挙一覧</h1>
+<p>${mLabel(k)}に投票が行われる全国の選挙（${a.length}件）を、投票日順にまとめました。${big.length?`${big.slice(0,6).join('・')}${big.length>6?'など':''}が行われます。`:''}各選挙のページで、告示日・定数・候補者を確認できます。</p>
+${Object.keys(byDay).sort().map(d=>`<h2 style="font-size:22px;margin-top:24px">${fmtw(d)}投票（${byDay[d].length}件）</h2>${cards(byDay[d])}`).join('')}
+${ap.length?`<h2 style="font-size:22px;margin-top:24px">${mLabel(k)}ごろの見込み（日程未定）</h2>${cards(ap)}`:''}
+<p style="display:flex;justify-content:space-between;gap:12px;margin-top:24px">${prev?`<a href="${mUrl(prev)}">← ${mLabel(prev)}の選挙</a>`:'<span></span>'}${next?`<a href="${mUrl(next)}">${mLabel(next)}の選挙 →</a>`:''}</p>
+<p class="src">最終更新 ${fmt(UPDATED)}。日程は変更されることがあります。最新の情報は各選挙管理委員会でご確認ください。</p></div>`;
+  const ld=[crumbLd(its),{'@context':'https://schema.org','@type':'ItemList',name:`${mLabel(k)}の選挙`,numberOfItems:a.length,itemListElement:a.slice(0,100).map((e,j)=>({'@type':'ListItem',position:j+1,url:abs(url[e.id]),name:e.name}))}];
+  write(mUrl(k),page({title:`${mLabel(k)}の選挙一覧（${a.length}件）｜投票日・候補者｜投票日和`,desc:`${mLabel(k)}に行われる全国の選挙${a.length}件の投票日・告示日・候補者。${a.slice(0,6).map(e=>`${short(e.name)}（${md(e.date)}）`).join('、')}${a.length>6?'など':''}。`,canon:abs(mUrl(k)),body:b,ld}));
+  sm.push([abs(mUrl(k)),k>=curM?'0.8':'0.5']);
+}
+
 // 全国の一覧
 const upAll=list.filter(e=>!past(e)).slice(0,40);
 const other=list.filter(e=>!isPref(prefOf(e)));
 const idx=`<div class="wrap">${crumb([['トップ','/'],['選挙一覧','/senkyo/']])}
-<h1>全国の選挙一覧</h1>
-<p>投票日和に掲載している全国の選挙（${list.length}件）を、都道府県・市区町村ごとにまとめています。各選挙のページで、日程・選挙区・定数・候補者を確認できます。</p>
+<h1>全国の選挙一覧（選挙日程・候補者）</h1>
+<p>投票日和に掲載している全国の選挙（${list.length}件）を、月・都道府県・市区町村ごとにまとめています。知事選挙・都道府県議会議員選挙・市区町村長選挙・市区町村議会議員選挙、国政選挙の日程・選挙区・定数・候補者を、選挙管理委員会の発表や報道をもとに毎日更新しています。</p>
+<h2 style="font-size:22px;margin-top:24px">月から選ぶ</h2>${monthLinks(nearMonths)}
+<p class="meta" style="margin:0">過去・先の月：${months.filter(k=>!nearMonths.includes(k)).map(k=>`<a href="${mUrl(k)}">${mLabel(k)}</a>`).join('　')}</p>
 <h2 style="font-size:22px;margin-top:24px">都道府県から選ぶ</h2>
 <p style="display:flex;flex-wrap:wrap;gap:6px 14px">${prefs.map(p=>`<a href="${encodeURI(prefUrl(p))}">${esc(p)}（${byPref[p].length}）</a>`).join('')}</p>
 ${other.length?`<h2 style="font-size:22px;margin-top:24px">全国の選挙</h2>${cards(other)}`:''}
 <h2 style="font-size:22px;margin-top:24px">近日の選挙</h2>${cards(upAll)}
+<h2 style="font-size:22px;margin-top:24px">選挙の基礎知識</h2><ul>${GUIDES.map(g=>`<li><a href="/guide/${g.slug}/">${esc(g.t)}</a>：${esc(g.lead)}</li>`).join('')}</ul>
 <p class="src">最終更新 ${fmt(UPDATED)}。日程は変更されることがあります。最新の情報は各選挙管理委員会でご確認ください。</p></div>`;
-write('/senkyo/',page({title:'全国の選挙一覧（日程・候補者）｜投票日和',desc:`全国の知事選・都道府県議選・市区町村長選・市区町村議選の一覧（${list.length}件）。各選挙の投票日・告示日・定数・候補者を掲載しています。`,canon:SITE+'/senkyo/',body:idx,ld:crumbLd([['トップ','/'],['選挙一覧','/senkyo/']])}));
+write('/senkyo/',page({title:`選挙日程一覧【${today.slice(0,4)}年・${+today.slice(0,4)+1}年】全国の選挙と候補者｜投票日和`,desc:`全国の選挙日程の一覧（${list.length}件）。知事選・都道府県議選・市区町村長選・市区町村議選・国政選挙の投票日・告示日・定数・候補者を毎日更新。${upAll.slice(0,4).map(e=>`${short(e.name)}（${md(e.date)}）`).join('、')}など。`,canon:SITE+'/senkyo/',body:idx,ld:[crumbLd([['トップ','/'],['選挙一覧','/senkyo/']]),{'@context':'https://schema.org','@type':'ItemList',name:'近日の選挙',itemListElement:upAll.map((e,j)=>({'@type':'ListItem',position:j+1,url:abs(url[e.id]),name:e.name}))}]}));
 
 // ニュース（/news/、/news/YYYY-MM-DD/）と特集・解説（/kiji/ID/）
-for(const d of ['news','kiji'])fs.rmSync(path.join(dir,d),{recursive:true,force:true});
+for(const d of ['news','kiji','column','guide'])fs.rmSync(path.join(dir,d),{recursive:true,force:true});
+const artLd=(headline,d,u,type,mod)=>({'@context':'https://schema.org','@type':type,headline,datePublished:d.replace(/\//g,'-'),...(mod?{dateModified:mod}:{}),mainEntityOfPage:abs(u),author:{'@type':'Organization',name:'投票日和 編集部',url:SITE+'/'},publisher:{'@type':'Organization',name:'投票日和',url:SITE+'/',logo:{'@type':'ImageObject',url:OG}},image:OG});
 const strip=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const kurl=a=>`/kiji/${a.id.replace(/^k-/,'')}/`;
 const fixK=s=>fixLinks(s).replace(/href="\/#(k-[a-z0-9-]+)"/g,(m,id)=>{const a=TP_ARTS.find(x=>x.id===id);return a?`href="${kurl(a)}"`:m;});
@@ -219,8 +306,35 @@ if(TP_DAILY.length){
     sm.push([abs(u),'0.6']);}
 }
 for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラム'?'コラム':'特集・解説',a.kind==='コラム'?'/#column':'/#kiji'],[a.t,u]];
-  write(u,page({title:`${a.t}｜投票日和`,desc:strip(a.lead).slice(0,150),canon:abs(u),ld:[crumbLd(it),{'@context':'https://schema.org','@type':'Article',headline:a.t,datePublished:a.d.replace(/\//g,'-'),author:{'@type':'Organization',name:'投票日和 編集部'},publisher:{'@type':'Organization',name:'投票日和'},image:OG}],body:fixK(artPage(a))}));
+  write(u,page({title:`${a.t}｜投票日和`,desc:strip(a.lead).slice(0,150),canon:abs(u),ld:[crumbLd(it),artLd(a.t,a.d,u,a.kind==='コラム'?'Article':'NewsArticle')],body:fixK(artPage(a))}));
   sm.push([abs(u),'0.7']);}
+// 特集・解説の一覧（/kiji/）、コラム（/column/）
+{const it=[['トップ','/'],['特集・解説','/kiji/']];
+  write('/kiji/',page({title:'特集・解説（選挙の見どころ・自治体の動き）｜投票日和',desc:'今週の選挙の見どころ、自治体の動き、国内外の政治の話題を解説します。',canon:SITE+'/kiji/',ld:crumbLd(it),body:fixK(kijiList()).replace(/<p class="crumb"[\s\S]*?<\/p>/,crumb(it))}));
+  sm.push([SITE+'/kiji/','0.7']);
+  if(typeof artUSCR==='function'){const u='/kiji/a-uscr/',i2=[...it,['米中露首脳会談',u]];const h=fixK(artUSCR());const t=(h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)||[,'特集'])[1].replace(/<[^>]+>/g,'');
+    write(u,page({title:`${t}｜投票日和`,desc:strip(h.replace(/<h1[\s\S]*?<\/h1>/,'')).slice(0,120),canon:abs(u),ld:crumbLd(i2),body:h}));sm.push([abs(u),'0.5']);}
+  const ic=[['トップ','/'],['コラム','/column/']];
+  write('/column/',page({title:'コラム（選挙の論点整理）｜投票日和',desc:'選挙で問われるテーマを、公的なデータと各党・各方面の主張から整理します。',canon:SITE+'/column/',ld:crumbLd(ic),body:fixK(columns()).replace(/<p class="crumb"[\s\S]*?<\/p>/,crumb(ic))}));
+  sm.push([SITE+'/column/','0.6']);
+  for(const c of COLS){const u=`/column/${c.id.slice(2)}/`,i2=[...ic,[c.t,u]];
+    write(u,page({title:`${c.t}｜投票日和`,desc:strip(c.lead).slice(0,150),canon:abs(u),ld:[crumbLd(i2),artLd(c.t,c.d,u,'Article')],body:fixK(c.f())}));
+    sm.push([abs(u),'0.7']);}
+}
+// 選挙の基礎知識（/guide/）
+{const gi=[['トップ','/'],['選挙ガイド','/guide/']];
+  const srcH=`<h2 style="font-size:20px;margin-top:28px">出典</h2><ul class="src">${GUIDE_SRC.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>`;
+  const nextE=list.filter(e=>!past(e)&&!e.ap).slice(0,6);
+  const tail=`<h2 style="font-size:22px;margin-top:28px">近日の選挙</h2>${cards(nextE)}<p style="margin-top:16px"><a href="/senkyo/">全国の選挙日程一覧</a>　<a href="/">郵便番号で、あなたが投票できる選挙をさがす</a></p>`;
+  const others=g=>`<h2 style="font-size:22px;margin-top:28px">選挙の基礎知識</h2><ul>${GUIDES.filter(x=>x!==g).map(x=>`<li><a href="/guide/${x.slug}/">${esc(x.t)}</a></li>`).join('')}</ul>`;
+  write('/guide/',page({title:'選挙とは？はじめての選挙ガイド（種類・投票のしかた・期日前投票・選挙権）｜投票日和',desc:'選挙のしくみをわかりやすく解説。選挙の種類、投票のしかた、期日前投票・不在者投票、選挙権・被選挙権の年齢と条件をまとめました。全国の選挙日程も掲載。',canon:SITE+'/guide/',ld:crumbLd(gi),
+    body:`<div class="wrap">${crumb(gi)}<h1>はじめての選挙ガイド</h1><p>選挙は、私たちの代表（国会議員、知事・市区町村長、議員）を投票で選ぶしくみです。日本では18歳以上の人が投票できます。このガイドでは、選挙の種類から投票のしかたまでを順番に説明します。</p>${GUIDES.map(g=>`<h2 style="font-size:22px;margin-top:24px"><a href="/guide/${g.slug}/">${esc(g.t)}</a></h2><p style="margin:4px 0">${esc(g.lead)}</p>`).join('')}${tail}${srcH}</div>`}));
+  sm.push([SITE+'/guide/','0.8']);
+  for(const g of GUIDES){const u=`/guide/${g.slug}/`,it=[...gi,[g.t,u]];
+    write(u,page({title:`${g.title}｜投票日和`,desc:g.desc,canon:abs(u),ld:[crumbLd(it),artLd(g.title,'2026/11/29',u,'Article',UPDATED),faqLd(g.faq)],
+      body:`<div class="wrap">${crumb(it)}<article><h1>${esc(g.t)}</h1><p class="meta">${fmt(UPDATED)} 更新</p><p>${esc(g.lead)}</p>${g.body}${faqHtml(g.faq)}${srcH}</article>${others(g)}${tail}</div>`}));
+    sm.push([abs(u),'0.8']);}
+}
 
 // index.html の特集バー
 html=html.replace(/<a class="topnews" href="[^"]*">([\s\S]*?)<b>[\s\S]*?<\/b>/,(m,pre)=>`<a class="topnews" href="${esc(TP_FEAT.href)}">${pre}<b>${esc(TP_FEAT.bar)}</b>`);
