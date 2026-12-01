@@ -26,8 +26,6 @@ function setup() {
     a.appendRow(['受付日時', '受付番号', '種類', '氏名', 'メール', '電話', 'プラン', '状態', '内容(JSON)', '写真ファイルID', 'ページID']);
     const c = ss.insertSheet('契約');
     c.appendRow(['ページID', '氏名', 'メール', '電話', '登録日', 'メモ']);
-    // 手作業で掲載済みの陣営（リポジトリは公開なので、メール・電話はシートに直接入れる）
-    c.appendRow(['ishioka-inoue-kouhei', '井上耕兵', '', '', '2026-11-27', '受付番号 TE26112799YV。メール欄に申込メールのアドレスを入れる']);
     ss.insertSheet('会員').appendRow(['登録日時', 'メール', '郵便番号']);
     pr.setProperty('SHEET_ID', ss.getId());
   }
