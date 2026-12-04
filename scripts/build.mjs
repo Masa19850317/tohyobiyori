@@ -194,7 +194,7 @@ for(const e of list){
   for(const d of distPages(e)){
     const du=dUrl(e,d),its=[...items,[`${d.n}選挙区`,du]],dn=`${d.n}選挙区`,off=d.off;
     const names=d.c.map(c=>c.nm);
-    const rate=d.c.length>d.s?`（${(d.c.length/d.s).toFixed(2)}倍）`:d.c.length<=d.s&&off?'（無投票の見込み）':'';
+    const rate=d.c.length>d.s?`（${(d.c.length/d.s).toFixed(2)}倍）`:d.c.length<=d.s&&off?'（無投票）':'';
     const qa=[[`${short(e.name)}の${dn}の定数は？`,`${d.s}人です。区域は${d.a}です。`],
       [`${dn}には誰が立候補していますか？`,`${off?'届出のあった候補者':'報道などで立候補の意向が伝えられている人'}は、${names.join('、')}の${names.length}人です。${off?'':'告示日の届出で正式に決まります。'}`],
       [`${dn}の投票日はいつですか？`,e.ap?`まだ決まっていません。${year(e)}年${e.ap}の見込みです。`:`${fmtw(e.date)}${e.mk?'（見込み）':''}です。${e.kokuji?`告示日は${fmtw(e.kokuji)}です。`:''}`]];
