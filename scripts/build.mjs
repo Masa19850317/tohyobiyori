@@ -164,6 +164,19 @@ function related(e){
   return `${groups.map(([t,a])=>`<h2 style="font-size:22px;margin-top:28px">${esc(t)}</h2>${cards(a)}`).join('')}<p style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px">${links.join('')}</p>`;
 }
 
+// ニュースと選挙ページの相互リンク：ニュースの見出し・要約に選挙名（正式名か略称）が出てくれば結ぶ
+const dayDiff=(a,b)=>(new Date(a+'T00:00:00Z')-new Date(b+'T00:00:00Z'))/864e5;
+const newsOf={};const elecOf=new Map();
+for(const g of TP_DAILY)for(const x of g.items){const txt=(x.t||'')+(x.s||'');
+  const near=list.filter(e=>{const d=dayDiff(e.date.length===7?e.date+'-15':e.date,g.date);return d>=-45&&d<=200;});
+  const hit=near.filter(e=>txt.includes(e.name)||txt.includes(short(e.name)));
+  const byKey={};for(const e of hit)(byKey[short(e.name)]=byKey[short(e.name)]||[]).push(e);
+  const ok=Object.values(byKey).flatMap(a=>a.length===1?a:a.filter(e=>txt.includes(prefOf(e))&&a.filter(y=>prefOf(y)===prefOf(e)).length===1));
+  if(ok.length){elecOf.set(x,ok.slice(0,3));for(const e of ok)(newsOf[e.id]=newsOf[e.id]||[]).push({g,x});}}
+const newsRel=e=>{const a=newsOf[e.id];if(!a)return '';
+  return `<h2 style="font-size:22px;margin-top:28px">${esc(short(e.name))}に関するニュース</h2><ul>${a.slice(0,8).map(({g,x})=>`<li><a href="/news/${g.date}/">${esc(x.t)}</a> <span class="meta">（${fmt(g.date)}）</span></li>`).join('')}</ul>`;};
+const elecLinks=x=>{const a=elecOf.get(x);return a?`<p class="meta">関連する選挙：${a.map(e=>`<a href="${encodeURI(url[e.id])}">${esc(e.name)}（${year(e)}年）</a>`).join('、')}</p>`:'';};
+
 // 選挙区ごとのページ（選挙区が複数あり、候補者を載せている選挙区だけ）
 const distPages=e=>{const ds=distOf(e);return ds&&ds.length>1?ds.filter(d=>d.c&&d.c.length):[];};
 const dUrl=(e,d)=>`${url[e.id]}${clean(d.n)}/`;
@@ -192,7 +205,7 @@ for(const e of list){
   const body=fixLinks(election(e))
     .replace(/<div class="crumb">[\s\S]*?<\/div>/,crumb(items))
     .replace(/<h1>([\s\S]*?)<\/h1>/,(x,t)=>`<h1>${t}（${year(e)}年）</h1><p class="meta" style="margin:4px 0 0">${esc(short(e.name))} ${year(e)}｜${esc(e.ap?year(e)+'年'+e.ap:fmt(e.date)+'投票')}</p>`)
-    .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`${distNav(e)}<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
+    .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`${distNav(e)}${newsRel(e)}<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
   const title=`${short(e.name)} ${year(e)}｜${e.ap?'日程・候補者':'候補者・日程・定数'}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`;
   const desc=describe(e);
   write(u,page({title,desc,canon:abs(u),body,ld:[crumbLd(items),eventLd(e,u,`${e.name}（${year(e)}年）`,desc),faqLd(faqQA(e))].filter(Boolean)}));
@@ -303,15 +316,16 @@ for(const d of ['news','kiji','column','guide','about'])fs.rmSync(path.join(dir,
 const artLd=(headline,d,u,type,mod)=>({'@context':'https://schema.org','@type':type,headline,datePublished:d.replace(/\//g,'-'),...(mod?{dateModified:mod}:{}),mainEntityOfPage:abs(u),author:{'@type':'Organization',name:'投票日和 編集部',url:SITE+'/'},publisher:{'@type':'Organization',name:'投票日和',url:SITE+'/',logo:{'@type':'ImageObject',url:OG}},image:OG});
 const strip=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const kurl=a=>`/kiji/${a.id.replace(/^k-/,'')}/`;
+const nItem=x=>fixK(dItem(x)).replace(/<\/div><\/li>$/,elecLinks(x)+'</div></li>');
 const fixK=s=>fixLinks(s).replace(/href="\/#(k-[a-z0-9-]+)"/g,(m,id)=>{const a=TP_ARTS.find(x=>x.id===id);return a?`href="${kurl(a)}"`:m;});
 if(TP_DAILY.length){
   const ni=[['トップ','/'],['政治・選挙ニュース','/news/']];
-  const day=g=>`<h2 style="font-size:22px;margin-top:28px"><a href="/news/${g.date}/">${g.date.slice(0,4)}年${dDate(g.date)}</a></h2><ul class="dnews">${g.items.map(x=>fixK(dItem(x))).join('')}</ul>`;
+  const day=g=>`<h2 style="font-size:22px;margin-top:28px"><a href="/news/${g.date}/">${g.date.slice(0,4)}年${dDate(g.date)}</a></h2><ul class="dnews">${g.items.map(nItem).join('')}</ul>`;
   write('/news/',page({title:'政治・選挙ニュース（毎日更新）｜投票日和',desc:`国政・選挙・自治体の動きを毎朝まとめています。${TP_DAILY[0].items.slice(0,3).map(x=>x.t).join('／')}`,canon:SITE+'/news/',ld:crumbLd(ni),body:`<div class="wrap">${crumb(ni)}<h1>政治・選挙ニュース</h1><p>国政・選挙・自治体の動きを、毎朝、報道機関と公的機関の発表から選んで短くまとめています。特定の政党や候補者を支持・推薦するものではありません。</p>${TP_DAILY.slice(0,14).map(day).join('')}<p class="src">最終更新 ${fmt(TP_DAILY[0].date)}</p></div>`}));
   sm.push([SITE+'/news/','0.9']);
   for(const g of TP_DAILY){const u=`/news/${g.date}/`,it=[...ni,[`${g.date.slice(0,4)}年${dDate(g.date)}`,u]];
     const ht=`${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース`;
-    write(u,page({title:`${ht}｜投票日和`,desc:g.items.map(x=>x.t).join('／').slice(0,150),canon:abs(u),ld:[crumbLd(it),{...artLd(ht,g.date,u,'NewsArticle'),description:g.items.map(x=>x.t).join('／').slice(0,200),articleSection:[...new Set(g.items.map(x=>x.cat))],citation:g.items.flatMap(x=>(x.src||[]).map(a=>a[1]))}],body:`<div class="wrap">${crumb(it)}<h1>${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース</h1><ul class="dnews">${g.items.map(x=>fixK(dItem(x))).join('')}</ul><p style="margin-top:20px"><a href="/news/">政治・選挙ニュースの一覧</a>　<a href="/">トップへ</a></p></div>`}));
+    write(u,page({title:`${ht}｜投票日和`,desc:g.items.map(x=>x.t).join('／').slice(0,150),canon:abs(u),ld:[crumbLd(it),{...artLd(ht,g.date,u,'NewsArticle'),description:g.items.map(x=>x.t).join('／').slice(0,200),articleSection:[...new Set(g.items.map(x=>x.cat))],citation:g.items.flatMap(x=>(x.src||[]).map(a=>a[1]))}],body:`<div class="wrap">${crumb(it)}<h1>${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース</h1><ul class="dnews">${g.items.map(nItem).join('')}</ul><p style="margin-top:20px"><a href="/news/">政治・選挙ニュースの一覧</a>　<a href="/">トップへ</a></p></div>`}));
     sm.push([abs(u),'0.6']);}
 }
 for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラム'?'コラム':'特集・解説',a.kind==='コラム'?'/#column':'/#kiji'],[a.t,u]];
