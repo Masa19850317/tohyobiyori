@@ -14,6 +14,8 @@
 | `senkyo/` | build.mjs が作るページ。選挙ごと（`/senkyo/投票年/選挙名/`）、選挙区ごと（`/senkyo/投票年/選挙名/選挙区/`、選挙区が複数あり候補者を載せている選挙区のみ）、月ごと（`/senkyo/2026-12/`）、都道府県ごと（`/senkyo/熊本県/`）、市区町村ごと（`/senkyo/熊本県/苓北町/`）と全国一覧。検索エンジン向け。手で編集しない。index.html の `<!--pref-links-->` の間も build.mjs が書き直す |
 | `scripts/guide.mjs` | 選挙の基礎知識（`/guide/`）の本文。制度が変わったら書き直します。build.mjs が読み込みます |
 | `guide/`・`column/`・`kiji/`・`news/` | build.mjs が作るページ（基礎知識・コラム・特集・ニュース）。手で編集しない |
+| `llms.txt`・`news/feed.xml`・`about/` | build.mjs が作る。AI検索向けのサイト案内（llms.txt）、ニュースのRSS、運営・編集方針のページ。手で編集しない |
+| `sitemap.xml` | build.mjs が作る。lastmod は、前回作ったページと中身（「○時点のデータ」「最終更新」などの日付を除く）が同じなら前回の日付を引き継ぎ、変わったページだけ今日の日付にする |
 | `og.png` | SNS で共有されたときに表示される画像 |
 | `scripts/check.mjs` | データ確認。`node scripts/check.mjs` で全ページを描画してエラーがないか確認します |
 | `jin.js` | 陣営プランの掲載内容。1件ずつ `// <jin:ID>` で囲んだ JSON。受付サーバーが書き換えます |

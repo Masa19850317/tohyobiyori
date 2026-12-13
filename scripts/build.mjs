@@ -92,6 +92,7 @@ ${verify}
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/senkyo/style.css">
+<link rel="alternate" type="application/rss+xml" title="投票日和 政治・選挙ニュース" href="/news/feed.xml">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
 </head>
 <body>
@@ -171,11 +172,18 @@ function distNav(e){const a=distPages(e);if(!a.length)return '';
 // 市区町村ページ用：その市区町村を含む選挙区
 const distsOfMuni=(p,m)=>list.filter(e=>!past(e)&&prefOf(e)===p&&!muniOf(e)).flatMap(e=>distPages(e).filter(d=>d.a.split('、').includes(m)).map(d=>[e,d]));
 
+// sitemap の lastmod：前回作ったページと中身（日付の表示を除く）が同じなら、前回の lastmod を引き継ぐ
+const norm=s=>String(s).replace(/このページは[^<]*?時点のデータです。/g,'').replace(/最終更新 [^<。]*/g,'').replace(/<p class="meta">[^<]*更新<\/p>/g,'').replace(/"dateModified":"[^"]*"/g,'');
+const oldLm={};try{for(const m of fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g))oldLm[m[1]]=m[2];}catch{}
+const oldPage={},oldIndex=norm(html);
+for(const d of ['senkyo','news','kiji','column','guide','about']){const walk=q=>{if(!fs.existsSync(q))return;for(const f of fs.readdirSync(q,{withFileTypes:true})){const r=path.join(q,f.name);if(f.isDirectory())walk(r);else if(f.name==='index.html')oldPage[path.relative(dir,r)]=norm(fs.readFileSync(r,'utf8'));}};walk(path.join(dir,d));}
+const lm={};
+const lmOf=(u,s)=>{const a=abs(u),k=path.join(u.replace(/^\//,''),'index.html');lm[a]=oldLm[a]&&oldPage[k]===norm(s)?oldLm[a]:today;};
 const outDir=path.join(dir,'senkyo');
 fs.rmSync(outDir,{recursive:true,force:true});
 fs.mkdirSync(outDir,{recursive:true});
 fs.writeFileSync(path.join(outDir,'style.css'),css.trim()+'\n');
-const write=(u,s)=>{const f=path.join(dir,u,'index.html');fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s);};
+const write=(u,s)=>{lmOf(u,s);const f=path.join(dir,u,'index.html');fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s);};
 const sm=[];
 
 for(const e of list){
@@ -291,7 +299,7 @@ ${other.length?`<h2 style="font-size:22px;margin-top:24px">全国の選挙</h2>$
 write('/senkyo/',page({title:`選挙日程一覧【${today.slice(0,4)}年・${+today.slice(0,4)+1}年】全国の選挙と候補者｜投票日和`,desc:`全国の選挙日程の一覧（${list.length}件）。知事選・都道府県議選・市区町村長選・市区町村議選・国政選挙の投票日・告示日・定数・候補者を毎日更新。${upAll.slice(0,4).map(e=>`${short(e.name)}（${md(e.date)}）`).join('、')}など。`,canon:SITE+'/senkyo/',body:idx,ld:[crumbLd([['トップ','/'],['選挙一覧','/senkyo/']]),{'@context':'https://schema.org','@type':'ItemList',name:'近日の選挙',itemListElement:upAll.map((e,j)=>({'@type':'ListItem',position:j+1,url:abs(url[e.id]),name:e.name}))}]}));
 
 // ニュース（/news/、/news/YYYY-MM-DD/）と特集・解説（/kiji/ID/）
-for(const d of ['news','kiji','column','guide'])fs.rmSync(path.join(dir,d),{recursive:true,force:true});
+for(const d of ['news','kiji','column','guide','about'])fs.rmSync(path.join(dir,d),{recursive:true,force:true});
 const artLd=(headline,d,u,type,mod)=>({'@context':'https://schema.org','@type':type,headline,datePublished:d.replace(/\//g,'-'),...(mod?{dateModified:mod}:{}),mainEntityOfPage:abs(u),author:{'@type':'Organization',name:'投票日和 編集部',url:SITE+'/'},publisher:{'@type':'Organization',name:'投票日和',url:SITE+'/',logo:{'@type':'ImageObject',url:OG}},image:OG});
 const strip=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const kurl=a=>`/kiji/${a.id.replace(/^k-/,'')}/`;
@@ -302,7 +310,8 @@ if(TP_DAILY.length){
   write('/news/',page({title:'政治・選挙ニュース（毎日更新）｜投票日和',desc:`国政・選挙・自治体の動きを毎朝まとめています。${TP_DAILY[0].items.slice(0,3).map(x=>x.t).join('／')}`,canon:SITE+'/news/',ld:crumbLd(ni),body:`<div class="wrap">${crumb(ni)}<h1>政治・選挙ニュース</h1><p>国政・選挙・自治体の動きを、毎朝、報道機関と公的機関の発表から選んで短くまとめています。特定の政党や候補者を支持・推薦するものではありません。</p>${TP_DAILY.slice(0,14).map(day).join('')}<p class="src">最終更新 ${fmt(TP_DAILY[0].date)}</p></div>`}));
   sm.push([SITE+'/news/','0.9']);
   for(const g of TP_DAILY){const u=`/news/${g.date}/`,it=[...ni,[`${g.date.slice(0,4)}年${dDate(g.date)}`,u]];
-    write(u,page({title:`${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース｜投票日和`,desc:g.items.map(x=>x.t).join('／').slice(0,150),canon:abs(u),ld:crumbLd(it),body:`<div class="wrap">${crumb(it)}<h1>${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース</h1><ul class="dnews">${g.items.map(x=>fixK(dItem(x))).join('')}</ul><p style="margin-top:20px"><a href="/news/">政治・選挙ニュースの一覧</a>　<a href="/">トップへ</a></p></div>`}));
+    const ht=`${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース`;
+    write(u,page({title:`${ht}｜投票日和`,desc:g.items.map(x=>x.t).join('／').slice(0,150),canon:abs(u),ld:[crumbLd(it),{...artLd(ht,g.date,u,'NewsArticle'),description:g.items.map(x=>x.t).join('／').slice(0,200),articleSection:[...new Set(g.items.map(x=>x.cat))],citation:g.items.flatMap(x=>(x.src||[]).map(a=>a[1]))}],body:`<div class="wrap">${crumb(it)}<h1>${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース</h1><ul class="dnews">${g.items.map(x=>fixK(dItem(x))).join('')}</ul><p style="margin-top:20px"><a href="/news/">政治・選挙ニュースの一覧</a>　<a href="/">トップへ</a></p></div>`}));
     sm.push([abs(u),'0.6']);}
 }
 for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラム'?'コラム':'特集・解説',a.kind==='コラム'?'/#column':'/#kiji'],[a.t,u]];
@@ -336,6 +345,71 @@ for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラ�
     sm.push([abs(u),'0.8']);}
 }
 
+// 運営・編集方針（/about/）：検索エンジンやAIが、情報の出どころと更新のしかたを確かめられるように
+{const it=[['トップ','/'],['投票日和について','/about/']];
+  write('/about/',page({title:'投票日和について（運営・編集方針・情報源）｜投票日和',desc:'選挙情報サイト「投票日和」の編集方針。選挙管理委員会・総務省・官報・報道をもとに、全国の選挙日程と候補者、政治・選挙ニュースを毎日更新しています。',canon:SITE+'/about/',
+    ld:[crumbLd(it),{'@context':'https://schema.org','@type':'AboutPage',name:'投票日和について',url:SITE+'/about/',inLanguage:'ja',dateModified:today,about:{'@type':'Organization',name:'投票日和',alternateName:'とうひょうびより',url:SITE+'/',logo:OG,email:'info@tohyobiyori.jp'}}],
+    body:`<div class="wrap">${crumb(it)}<article><h1>投票日和について</h1>
+<p>投票日和（とうひょうびより）は、全国の選挙日程・候補者・開票結果と、政治・選挙のニュースを毎日更新する選挙情報サイトです。「今日は、投票日和。」を合言葉に、自分が投票できる選挙を誰でもすぐ見つけられることを目指しています。</p>
+<h2 style="font-size:22px;margin-top:24px">掲載しているもの</h2>
+<ul><li>選挙の日程・定数・選挙区・候補者：<a href="/senkyo/">全国の選挙一覧</a>（${list.length}件）、<a href="/senkyo/${curM}/">今月の選挙</a></li><li>政治・選挙ニュース：<a href="/news/">毎朝まとめる国政・選挙・自治体の動き</a></li><li>特集・解説：<a href="/kiji/">選挙の見どころ・自治体の動き</a>、<a href="/column/">コラム</a></li><li>選挙の基礎知識：<a href="/guide/">投票のしかた・期日前投票・選挙権など</a></li></ul>
+<h2 style="font-size:22px;margin-top:24px">情報源</h2>
+<p>選挙管理委員会の告示・発表、総務省、官報、自治体・政党の公式発表、新聞・テレビ・通信社の報道をもとに作成しています。各ページに出典を載せ、候補者情報には「陣営確認済み」か「運営調べ」かを表示しています。</p>
+<h2 style="font-size:22px;margin-top:24px">編集方針</h2>
+<ul><li>特定の政党・候補者・政治家を支持・推薦しません。対立する話題は双方の立場を併記します。</li><li>公表・報道された事実だけを載せ、推測で日付・人名・年齢を書きません。</li><li>報道の文章を写さず、自分たちの言葉で要約します。</li><li>日程や候補者は変わることがあります。最終的な情報は各選挙管理委員会でご確認ください。</li></ul>
+<h2 style="font-size:22px;margin-top:24px">更新</h2>
+<p>選挙データとニュースは毎日更新しています。各ページに更新日を表示しています。</p>
+<h2 style="font-size:22px;margin-top:24px">誤りのご指摘・お問い合わせ</h2>
+<p>掲載内容の誤りに気づいたときは、ページのURLと根拠となる資料をそえて <a href="mailto:info@tohyobiyori.jp">info@tohyobiyori.jp</a> までお知らせください。確認して訂正します。</p>
+</article></div>`}));
+  sm.push([SITE+'/about/','0.5']);}
+
+// RSS（/news/feed.xml）：ニュースの日ごとのページ
+if(TP_DAILY.length){const rfc=d=>new Date(d+'T06:00:00+09:00').toUTCString();
+  const x=s=>esc(s);
+  fs.writeFileSync(path.join(dir,'news','feed.xml'),`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>投票日和 政治・選挙ニュース</title>
+<link>${SITE}/news/</link>
+<atom:link href="${SITE}/news/feed.xml" rel="self" type="application/rss+xml"/>
+<description>国政・選挙・自治体の動きを毎朝まとめています。</description>
+<language>ja</language>
+<lastBuildDate>${rfc(TP_DAILY[0].date)}</lastBuildDate>
+${TP_DAILY.slice(0,30).map(g=>`<item><title>${x(`${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース`)}</title><link>${SITE}/news/${g.date}/</link><guid>${SITE}/news/${g.date}/</guid><pubDate>${rfc(g.date)}</pubDate><description>${x(g.items.map(i=>`【${i.cat}】${i.t}`).join('\n'))}</description></item>`).join('\n')}
+${TP_ARTS.slice(0,10).map(a=>`<item><title>${x(a.t)}</title><link>${abs(kurl(a))}</link><guid>${abs(kurl(a))}</guid><pubDate>${rfc(a.d.replace(/\//g,'-'))}</pubDate><description>${x(strip(a.lead))}</description></item>`).join('\n')}
+</channel>
+</rss>
+`);}
+
+// llms.txt：AI検索・AIアシスタント向けのサイト案内（https://llmstxt.org/ の形式）
+{const up=list.filter(e=>!past(e)&&!e.ap).slice(0,40);
+  const L=[`# 投票日和（とうひょうびより）`,'',
+  `> 全国の選挙日程・候補者・開票結果と政治・選挙ニュースを毎日更新する、日本の選挙情報サイト。知事選・都道府県議選・市区町村長選・市区町村議選・国政選挙を掲載（${list.length}件、${fmt(today)}時点）。`,'',
+  '- 情報源：選挙管理委員会の告示・発表、総務省、官報、自治体・政党の公式発表、新聞・テレビ・通信社の報道。各ページに出典を記載。',
+  '- 中立：特定の政党・候補者を支持・推薦しない。推測で日付・人名・年齢を書かない。',
+  '- 日程・候補者は変わることがある。最終的な情報は各選挙管理委員会で確認のこと。',
+  '- 引用するときは、ページのURLと「投票日和」の名前を示してください。','',
+  '## 主なページ','',
+  `- [全国の選挙日程一覧](${SITE}/senkyo/): 月・都道府県・市区町村ごとの選挙一覧`,
+  ...nearMonths.map(k=>`- [${mLabel(k)}の選挙一覧](${SITE}${mUrl(k)}): ${mLabel(k)}に投票が行われる全国の選挙`),
+  `- [政治・選挙ニュース](${SITE}/news/): 国政・選挙・自治体の動きを毎朝まとめたもの（出典つき）`,
+  `- [特集・解説](${SITE}/kiji/): 選挙の見どころ、自治体の動き`,
+  `- [コラム](${SITE}/column/): 選挙で問われるテーマの論点整理`,
+  `- [はじめての選挙ガイド](${SITE}/guide/): 選挙の種類・投票のしかた・期日前投票・選挙権`,
+  ...GUIDES.map(g=>`- [${g.t}](${SITE}/guide/${g.slug}/): ${g.lead}`),
+  `- [投票日和について](${SITE}/about/): 運営・編集方針・情報源`,'',
+  '## 都道府県別の選挙一覧','',
+  ...prefs.map(p=>`- [${p}の選挙](${abs(prefUrl(p))})`),'',
+  '## 近日の選挙','',
+  ...up.map(e=>`- [${e.name}（${year(e)}年）](${abs(url[e.id])}): ${e.pref}。投票日 ${when(e)}${e.kokuji?`、告示日 ${fmt(e.kokuji)}${e.mk?'（見込み）':''}`:''}${e.seats?`、定数${e.seats}`:''}`),'',
+  '## 最新のニュース','',
+  ...TP_DAILY.slice(0,7).map(g=>`- [${g.date.slice(0,4)}年${dDate(g.date)}の政治・選挙ニュース](${SITE}/news/${g.date}/): ${g.items.slice(0,4).map(i=>i.t).join('／')}`),
+  ...TP_ARTS.slice(0,5).map(a=>`- [${a.t}](${abs(kurl(a))}): ${strip(a.lead).slice(0,100)}`),'',
+  '## Optional','',
+  `- [サイトマップ](${SITE}/sitemap.xml)`,`- [ニュースのRSS](${SITE}/news/feed.xml)`,''];
+  fs.writeFileSync(path.join(dir,'llms.txt'),L.join('\n'));}
+
 // index.html の特集バー
 html=html.replace(/<a class="topnews" href="[^"]*">([\s\S]*?)<b>[\s\S]*?<\/b>/,(m,pre)=>`<a class="topnews" href="${esc(TP_FEAT.href)}">${pre}<b>${esc(TP_FEAT.bar)}</b>`);
 
@@ -346,9 +420,10 @@ fs.writeFileSync(path.join(dir,'index.html'),html);
 
 // sitemap.xml
 const urls=[[SITE+'/','1.0'],[SITE+'/senkyo/','0.9'],...sm];
+lm[SITE+'/']=oldLm[SITE+'/']&&oldIndex===norm(html)?oldLm[SITE+'/']:today;
 fs.writeFileSync(path.join(dir,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([l,p])=>`  <url><loc>${l}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>${p}</priority></url>`).join('\n')}
+${urls.map(([l,p])=>`  <url><loc>${l}</loc><lastmod>${lm[l]||today}</lastmod><changefreq>daily</changefreq><priority>${p}</priority></url>`).join('\n')}
 </urlset>
 `);
 console.log(`ニュース ${TP_DAILY.length} 日分・特集 ${TP_ARTS.length} 件／選挙ページ ${list.length} 件／都道府県 ${prefs.length} 件／市区町村 ${Object.keys(byMuni).length} 件／sitemap ${urls.length} URL を作成しました`);
