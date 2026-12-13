@@ -1,0 +1,30 @@
+# 更新されたページを IndexNow（Bing・Yandex など。ChatGPT の検索や Copilot は Bing の索引を使う）に知らせる
+# sitemap.xml の lastmod が変わった URL だけを送る。鍵ファイルはサイト直下の b7970ae9c18ca19a1996d5a9a245af90.txt
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['sitemap.xml']
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 変わった URL を送る
+        run: |
+          sleep 90  # GitHub Pages への反映を待つ
+          git diff HEAD~1 HEAD -- sitemap.xml | grep '^+  <url>' | sed -E 's/.*<loc>([^<]+)<\/loc>.*/\1/' > urls.txt || true
+          echo "https://tohyobiyori.jp/llms.txt" >> urls.txt
+          echo "送る URL: $(wc -l < urls.txt) 件"
+          python3 - <<'PY'
+          import json,urllib.request
+          urls=[u.strip() for u in open('urls.txt') if u.strip()][:10000]
+          body=json.dumps({"host":"tohyobiyori.jp","key":"b7970ae9c18ca19a1996d5a9a245af90","keyLocation":"https://tohyobiyori.jp/b7970ae9c18ca19a1996d5a9a245af90.txt","urlList":urls}).encode()
+          req=urllib.request.Request("https://api.indexnow.org/indexnow",data=body,headers={"Content-Type":"application/json; charset=utf-8"})
+          try:
+            r=urllib.request.urlopen(req,timeout=30);print("IndexNow:",r.status)
+          except urllib.error.HTTPError as e:
+            print("IndexNow:",e.code,e.read()[:300])
+          PY

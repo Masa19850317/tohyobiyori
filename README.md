@@ -16,6 +16,7 @@
 | `guide/`・`column/`・`kiji/`・`news/` | build.mjs が作るページ（基礎知識・コラム・特集・ニュース）。手で編集しない |
 | `llms.txt`・`news/feed.xml`・`about/` | build.mjs が作る。AI検索向けのサイト案内（llms.txt）、ニュースのRSS、運営・編集方針のページ。手で編集しない |
 | `sitemap.xml` | build.mjs が作る。lastmod は、前回作ったページと中身（「○時点のデータ」「最終更新」などの日付を除く）が同じなら前回の日付を引き継ぎ、変わったページだけ今日の日付にする |
+| `.github/workflows/indexnow.yml`・`b7970ae9c18ca19a1996d5a9a245af90.txt` | sitemap.xml が変わって main に push されると、lastmod が変わった URL を IndexNow（Bing など）に知らせる。txt は IndexNow の鍵なので消さない |
 | `og.png` | SNS で共有されたときに表示される画像 |
 | `scripts/check.mjs` | データ確認。`node scripts/check.mjs` で全ページを描画してエラーがないか確認します |
 | `jin.js` | 陣営プランの掲載内容。1件ずつ `// <jin:ID>` で囲んだ JSON。受付サーバーが書き換えます |
