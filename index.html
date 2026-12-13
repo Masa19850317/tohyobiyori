@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="google-site-verification" content="Stj6yYIjGVKwbwTkZN67GwVyXisuNv1qnaanCKD3W6w" />
+<!--ga--><script>window.GA_ID='';window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+if(GA_ID){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(g);gtag('js',new Date());gtag('config',GA_ID);}
+window.track=function(n,p){try{if(GA_ID)gtag('event',n,p||{})}catch(e){}};</script><!--/ga-->
 <title>投票日和｜全国の選挙日程・候補者・開票結果（毎日更新）</title>
 <link rel="canonical" href="https://tohyobiyori.jp/">
 <meta property="og:title" content="投票日和｜全国の選挙日程・候補者・開票結果（毎日更新）">
@@ -281,7 +284,7 @@ footer a{color:#fff}
 <footer><div class="wrap band">
   <div class="logo" style="color:#fff">投票日和</div>
   <p>掲載情報は、各選挙管理委員会の告示・開票結果、官報、候補者陣営の登録内容などをもとに作成しています。各項目に出典と「陣営確認済み／運営調べ」を表示します。</p>
-  <p><a href="#plans">陣営の方へ（掲載プラン）</a>　<a href="#apply">陣営プランのお申し込み</a>　<a href="#edit">陣営ログイン</a>　<a href="#home">選挙をさがす</a>　<a href="/senkyo/">選挙の一覧</a>　<a href="/guide/">選挙ガイド</a>　<a href="/news/">政治・選挙ニュース</a>　<a href="/kiji/">特集・解説</a>　<a href="/column/">コラム</a>　<a href="/about/">投票日和について</a>　<a href="#terms">利用規約</a>　<a href="#tokusho">特定商取引法に基づく表記</a></p>
+  <p><a href="#plans">陣営の方へ（掲載プラン）</a>　<a href="#apply">陣営プランのお申し込み</a>　<a href="#edit">陣営ログイン</a>　<a href="#home">選挙をさがす</a>　<a href="/senkyo/">選挙の一覧</a>　<a href="/guide/">選挙ガイド</a>　<a href="/news/">政治・選挙ニュース</a>　<a href="/kiji/">特集・解説</a>　<a href="/column/">コラム</a>　<a href="/about/">投票日和について</a>　<a href="/about/#analytics">アクセス解析について</a>　<a href="#terms">利用規約</a>　<a href="#tokusho">特定商取引法に基づく表記</a></p>
 </div></footer>
 <div class="toast" id="toast"></div>
 <script src="data.js"></script>
@@ -959,10 +962,10 @@ let AREA=null;
 function lookupZip(z){
   toast('住所を調べています…');
   const cb='zc'+Date.now();let done=false;const sc=document.createElement('script');
-  const fail=m=>{if(done)return;done=true;try{delete window[cb]}catch(e){}sc.remove();toast(m);};
+  const fail=m=>{if(done)return;done=true;track('zip_search',{status:'error'});try{delete window[cb]}catch(e){}sc.remove();toast(m);};
   window[cb]=r=>{if(done)return;done=true;sc.remove();
-    const a=r&&r.results&&r.results[0];if(!a){toast('その郵便番号は見つかりませんでした');return;}
-    AREA={zip:z,pref:a.address1,city:a.address2,town:a.address3};try{localStorage.setItem('tb_zip',z)}catch(e){}
+    const a=r&&r.results&&r.results[0];if(!a){track('zip_search',{status:'not_found'});toast('その郵便番号は見つかりませんでした');return;}
+    AREA={zip:z,pref:a.address1,city:a.address2,town:a.address3,fresh:1};try{localStorage.setItem('tb_zip',z)}catch(e){}
     location.hash==='#area'?route():location.hash='area';};
   sc.src='https://zipcloud.ibsnet.co.jp/api/search?zipcode='+z+'&callback='+cb;sc.onerror=()=>fail('住所を調べられませんでした。市区町村名を入力して探してください');
   setTimeout(()=>fail('住所を調べられませんでした。市区町村名を入力して探してください'),8000);document.head.appendChild(sc);
@@ -983,6 +986,7 @@ function area(){
   });
   hits.sort((a,b)=>a.e.date.localeCompare(b.e.date));
   const near=hits.filter(h=>h.e.pref!=='全国');
+  if(AREA.fresh){AREA.fresh=0;track('zip_search',{status:'found',pref,city:mu,elections:near.length});}
   return `<div class="wrap band"><div class="crumb"><a href="#home">トップ</a> ＞ あなたの選挙</div>
   <h1 style="font-size:clamp(26px,4vw,38px);margin-top:8px">${esc(pref)}${esc(city)}の選挙</h1>
   <p class="meta">〒${zip.slice(0,3)}-${zip.slice(3)}　${esc(pref+city+(town||''))}</p>
@@ -1216,8 +1220,8 @@ document.addEventListener('change',ev=>{if(ev.target.id==='f-photo'){readPhoto(e
 document.addEventListener('change',ev=>{if(!ev.target.closest('#af'))return;if(ev.target.id==='a-tier'){AP.tier=ev.target.value;if(!SALES.stripe[AP.tier])AP.pay='inv';const keep=['a-n','a-area','a-st','a-who','a-mail','a-tel','a-memo'].map(i=>[i,$('#'+i).value]);const ok=$('#a-ok').checked,y=scrollY;route();scrollTo(0,y);keep.forEach(([i,x])=>$('#'+i).value=x);$('#a-ok').checked=ok;}else if(ev.target.name==='a-pay'){AP.pay=ev.target.value;}$('#a-sum').innerHTML=sumHtml();});
 document.addEventListener('submit',ev=>{ev.preventDefault();
   if(ev.target.id==='zipf'){const raw=$('#zip').value.trim();const v=raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
-    if(v.length===7){lookupZip(v);}else if(raw&&!/^[\d０-９\-ー－\s]+$/.test(raw)){q=raw;qt='';location.hash==='#search'?route():location.hash='search';}else{toast('郵便番号を7桁で入力してください（市区町村名でも探せます）');}}
-  else if(ev.target.id==='sf'){q=$('#sq').value;route();}
+    if(v.length===7){lookupZip(v);}else if(raw&&!/^[\d０-９\-ー－\s]+$/.test(raw)){q=raw;qt='';track('search',{search_term:raw.slice(0,40),from:'zip_box'});location.hash==='#search'?route():location.hash='search';}else{toast('郵便番号を7桁で入力してください（市区町村名でも探せます）');}}
+  else if(ev.target.id==='sf'){q=$('#sq').value;track('search',{search_term:String(q).slice(0,40),from:'search_page'});route();}
   else if(ev.target.id==='af')sendApply();
   else if(ev.target.id==='joinf'){const z=$('#j-zip').value.replace(/\D/g,''),m=$('#j-mail').value;if(z.length!==7||!m.includes('@')){toast('郵便番号7桁とメールアドレスを入力してください');return;}const body=`郵便番号: ${z}\nメール: ${m}`,subj='【投票日和】無料会員登録';if(SALES.form){postForm({type:'join',email:m,zip:z}).then(()=>{toast('登録しました。選挙が近づいたらお知らせします');ev.target.reset();}).catch(()=>toast('登録できませんでした。時間をおいてもう一度お試しください'));}else if(SALES.mail){location.href='mailto:'+SALES.mail+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);toast('メールアプリが開いたら、そのまま送信してください');}}
   else if(ev.target.id==='ef')sendEdit();

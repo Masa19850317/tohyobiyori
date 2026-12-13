@@ -61,7 +61,7 @@ const upFirst=a=>[...a.filter(e=>!past(e)),...a.filter(past).reverse()];
 
 // 共通部品（index.html から取り出す）
 const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
-const verify=(html.match(/<meta name="google-site-verification"[^>]*>/)||[''])[0];
+const verify=(html.match(/<meta name="google-site-verification"[^>]*>/)||[''])[0]+'\n'+(html.match(/<!--ga-->[\s\S]*?<!--\/ga-->/)||[''])[0];
 const STATIC={'news-all':'/news/',kiji:'/kiji/',column:'/column/','a-uscr':'/kiji/a-uscr/'};
 const staticOf=id=>STATIC[id]||(/^k-[a-z0-9-]+$/.test(id)&&TP_ARTS.some(a=>a.id===id)?`/kiji/${id.slice(2)}/`:/^c-[a-z0-9-]+$/.test(id)&&COLS.some(c=>c.id===id)?`/column/${id.slice(2)}/`:'');
 const fixLinks=s=>s.replace(/href="\/?#([^"]*)"/g,(m,id)=>`href="${url[id]?encodeURI(url[id]):staticOf(id)||(id&&id!=='home'?'/#'+id:'/')}"`);
@@ -374,6 +374,9 @@ for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラ�
 <ul><li>特定の政党・候補者・政治家を支持・推薦しません。対立する話題は双方の立場を併記します。</li><li>公表・報道された事実だけを載せ、推測で日付・人名・年齢を書きません。</li><li>報道の文章を写さず、自分たちの言葉で要約します。</li><li>日程や候補者は変わることがあります。最終的な情報は各選挙管理委員会でご確認ください。</li></ul>
 <h2 style="font-size:22px;margin-top:24px">更新</h2>
 <p>選挙データとニュースは毎日更新しています。各ページに更新日を表示しています。</p>
+<h2 id="analytics" style="font-size:22px;margin-top:24px">アクセス解析について</h2>
+<p>サイトの改善のため、Google LLC の「Google アナリティクス」を使っています。閲覧したページ、郵便番号検索・サイト内検索の利用状況（郵便番号そのものは送らず、都道府県・市区町村名と見つかった選挙の数だけ）、端末やブラウザの種類などの情報が、Cookie などを通じて Google に送られます。個人を特定する情報は送りません。送られた情報は Google のプライバシーポリシーにもとづいて扱われます。</p>
+<ul><li><a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Google のサービスを使うサイトやアプリから収集した情報の Google による使用</a></li><li><a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener">Google アナリティクス オプトアウト アドオン</a>（送信を止めたいとき）</li></ul>
 <h2 style="font-size:22px;margin-top:24px">誤りのご指摘・お問い合わせ</h2>
 <p>掲載内容の誤りに気づいたときは、ページのURLと根拠となる資料をそえて <a href="mailto:info@tohyobiyori.jp">info@tohyobiyori.jp</a> までお知らせください。確認して訂正します。</p>
 </article></div>`}));
