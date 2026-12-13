@@ -166,7 +166,8 @@ table{border-collapse:collapse;width:100%}
 .nextsec .nexthead h2{font-size:26px;margin:0}
 .nextsec .sec-h h3{font-size:19px;margin:0}
 .nextsec .nexttwo{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,24px)}
-.nextsec .nextfeat{display:grid;gap:12px}
+.nextsec .nexttwo{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.nextsec .nextfeat{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .nextsec .nextfeat .ecard{padding:14px}
 .nextsec .nextfeat .ecard h3{font-size:17px}
 .nextsub{margin:10px 0 0;font-weight:700}

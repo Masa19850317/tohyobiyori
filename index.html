@@ -186,7 +186,8 @@ table{border-collapse:collapse;width:100%}
 .nextsec .nexthead h2{font-size:26px;margin:0}
 .nextsec .sec-h h3{font-size:19px;margin:0}
 .nextsec .nexttwo{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,24px)}
-.nextsec .nextfeat{display:grid;gap:12px}
+.nextsec .nexttwo{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.nextsec .nextfeat{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .nextsec .nextfeat .ecard{padding:14px}
 .nextsec .nextfeat .ecard h3{font-size:17px}
 .nextsub{margin:10px 0 0;font-weight:700}
@@ -427,7 +428,7 @@ function resultsBlock(){
 }
 /* 選挙カレンダーの1行（トップのカレンダー・「次の選挙」で共通） */
 function calRow(e){const dt=new Date(e.date+'T00:00:00+09:00'),wk='日月火水木金土';return `<a href="#${e.id}"><span class="dt">${e.ap?`${+e.date.slice(5,7)}月<small>ごろ</small>`:`${+e.date.slice(5,7)}/${+e.date.slice(8)}<small>${wk[dt.getDay()]}曜</small>`}</span><span><strong>${esc(e.name)}${e.dist?' '+esc(e.dist):''}</strong><span class="meta">${esc(e.pref)}｜${esc(e.type)}｜告示 ${e.kokuji?`${+e.kokuji.slice(5,7)}/${+e.kokuji.slice(8)}`:'未定'}${e.mk?'（見込み）':''}${e.count?`｜${e.count}件`:''}</span></span><span class="tag ${!e.ap&&days(e.date)<=30?'hot':''}">${e.ap?esc(e.ap):days(e.date)<=0?'きょう投票':`あと${days(e.date)}日`}</span></a>`;}
-/* 開票結果のすぐ下：「次の選挙」（直近の投票日の選挙）と「注目の選挙」 */
+/* 開票結果のすぐ下：「注目の選挙」と、その下に「次の選挙」（直近の投票日の選挙） */
 const tRank=e=>{const i=TORD.indexOf(e.type);return i<0?9:i};
 function nextList(up,ex,n){const ds=[...new Set(up.filter(e=>!e.ap&&!ex.has(e.id)).map(e=>e.date))].slice(0,2);
   return up.filter(e=>ds.includes(e.date)&&!ex.has(e.id)).sort((a,b)=>a.date.localeCompare(b.date)||tRank(a)-tRank(b)||(b.cands.length-a.cands.length)).slice(0,n);}
@@ -440,14 +441,14 @@ function nextBlock(up,opt={}){
   if(!nx.length&&!feat.length&&!loc.length)return '';
   const nd=nx[0]&&nx[0].date,cnt=nd?up.filter(e=>e.date===nd).length:0;
   return `<section class="${opt.inner?'':'wrap '}band nextsec" id="next"${opt.inner?'':' style="padding-top:0"'}>
-   <div class="nexthead"><span class="tag hot">このあとの選挙</span><h2>次の選挙・注目の選挙</h2></div>
-   <div class="two nexttwo">
+   <div class="nexthead"><span class="tag hot">このあとの選挙</span><h2>注目の選挙・次の選挙</h2></div>
+   <div class="nexttwo">
+    <div><div class="sec-h"><h3>注目の選挙</h3><a href="#search">すべて見る</a></div>
+     <div class="nextfeat">${feat.map(ecard).join('')||'<p class="meta">いま掲載している注目の選挙はありません。</p>'}</div></div>
     <div><div class="sec-h"><h3>次の選挙</h3>${nd?`<span class="meta">${fmt(nd).slice(5)}投票は${cnt}件${cnt>nx.filter(e=>e.date===nd).length?'（主な選挙）':''}</span>`:''}</div>
      ${loc.length?`<p class="meta nextsub">${esc(pref)}のこのあとの選挙</p><div class="cal">${loc.map(calRow).join('')}</div><p class="meta nextsub">全国の直近の選挙</p>`:''}
      <div class="cal">${nx.map(calRow).join('')||'<p class="meta">予定されている選挙はありません。</p>'}</div>
      <p style="margin:12px 0 0"><a href="#search">日程から選挙をさがす</a></p></div>
-    <div><div class="sec-h"><h3>注目の選挙</h3><a href="#search">すべて見る</a></div>
-     <div class="nextfeat">${feat.map(ecard).join('')||'<p class="meta">いま掲載している注目の選挙はありません。</p>'}</div></div>
    </div></section>`;
 }
 function home(){
