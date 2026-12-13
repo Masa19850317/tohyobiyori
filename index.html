@@ -398,7 +398,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clea
 
 function ecard(e){
   const d=days(e.date);
-  return `<a class="ecard" href="#${e.id}"><span class="tag ${!e.ap&&d<=30&&d>=0?'hot':''}">${e.done?'終了':e.ap?'時期の見込み':d>=0?`投票日まであと${d}日`:'投票日'}</span>
+  return `<a class="ecard" href="#${e.id}"><span class="tag ${!e.ap&&d<=30&&d>=0?'hot':''}">${e.done?'終了':e.ap?'時期の見込み':d>0?`投票日まであと${d}日`:d===0?'きょうが投票日':'投票日'}</span>
   <h3>${esc(e.name)}${e.dist?`<br><small style="font-size:14px">${esc(e.dist)}</small>`:''}</h3>
   <div class="meta">${esc(e.pref)}｜投票日 ${when(e)}${e.count?`｜${e.count}件`:''}${e.seats?`｜定数 ${e.seats}`:''}${e.cands.length?`｜候補者 ${e.cands.length+(e.others||0)}人`:''}</div></a>`;
 }
@@ -565,7 +565,7 @@ function election(e){
   return `<div class="wrap"><div class="crumb"><a href="#home">トップ</a> ＞ ${esc(e.pref)}</div>
   <div class="ehead"><span class="tag">${esc(e.pref)}</span><h1>${esc(e.name)}${e.dist?` ${esc(e.dist)}`:''}</h1>
    <div class="kv"><span><b>投票日</b>${when(e)}</span><span><b>告示日</b>${e.kokuji?fmt(e.kokuji)+(e.mk?'（見込み）':''):'未定'}</span>${e.seats?`<span><b>定数</b>${e.seats}</span>`:''}${e.cands.length?`<span><b>候補者数</b>${e.cands.length+(e.others||0)}人</span>`:''}<span><b>種類</b>${esc(e.type)}</span></div></div>
-  ${e.done||e.ap||e.date<jstToday()?'':`<div class="count"><b>${Math.max(d,0)}</b><div><strong>投票日まであと${Math.max(d,0)}日</strong><br><span class="meta">期日前投票は告示日の翌日から。投票所はお住まいの選挙管理委員会のサイトで確認できます。</span></div></div>`}
+  ${e.done||e.ap||e.date<jstToday()?'':`<div class="count"><b>${Math.max(d,0)}</b><div><strong>${d>0?`投票日まであと${d}日`:'きょうが投票日です（投票は原則20時まで）'}</strong><br><span class="meta">期日前投票は告示日の翌日から。投票所はお住まいの選挙管理委員会のサイトで確認できます。</span></div></div>`}
   ${e.note?`<p>${esc(e.note)}</p>`:''}
   ${distBlock(e)}
   ${prevBlock(e)}
