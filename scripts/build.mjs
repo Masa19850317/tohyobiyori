@@ -424,6 +424,11 @@ ${TP_ARTS.slice(0,10).map(a=>`<item><title>${x(a.t)}</title><link>${abs(kurl(a))
   `- [サイトマップ](${SITE}/sitemap.xml)`,`- [ニュースのRSS](${SITE}/news/feed.xml)`,''];
   fs.writeFileSync(path.join(dir,'llms.txt'),L.join('\n'));}
 
+// 404ページ（GitHub Pages は存在しない URL でこれを表示する）
+{const up=list.filter(e=>!past(e)&&!e.ap).slice(0,6);
+  fs.writeFileSync(path.join(dir,'404.html'),page({title:'ページが見つかりません｜投票日和',desc:'お探しのページは見つかりませんでした。全国の選挙日程・候補者は選挙一覧から探せます。',canon:SITE+'/',ld:{'@context':'https://schema.org','@type':'WebPage',name:'ページが見つかりません'},
+    body:`<div class="wrap"><h1>ページが見つかりません</h1><p>お探しのページは移動したか、なくなった可能性があります。選挙のページは、投票日が過ぎると次の選挙のページに切り替わることがあります。</p><p style="display:flex;flex-wrap:wrap;gap:6px 18px"><a href="/">郵便番号で、あなたが投票できる選挙をさがす</a><a href="/senkyo/">全国の選挙日程一覧</a><a href="/news/">政治・選挙ニュース</a><a href="/guide/">はじめての選挙ガイド</a></p><h2 style="font-size:22px;margin-top:28px">近日の選挙</h2>${cards(up)}</div>`}).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="robots" content="noindex">'));}
+
 // index.html の特集バー
 html=html.replace(/<a class="topnews" href="[^"]*">([\s\S]*?)<b>[\s\S]*?<\/b>/,(m,pre)=>`<a class="topnews" href="${esc(TP_FEAT.href)}">${pre}<b>${esc(TP_FEAT.bar)}</b>`);
 
