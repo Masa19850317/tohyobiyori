@@ -206,7 +206,8 @@ for(const e of list){
     .replace(/<div class="crumb">[\s\S]*?<\/div>/,crumb(items))
     .replace(/<h1>([\s\S]*?)<\/h1>/,(x,t)=>`<h1>${t}（${year(e)}年）</h1><p class="meta" style="margin:4px 0 0">${esc(short(e.name))} ${year(e)}｜${esc(e.ap?year(e)+'年'+e.ap:fmt(e.date)+'投票')}</p>`)
     .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`${distNav(e)}${newsRel(e)}<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
-  const title=`${short(e.name)} ${year(e)}｜${e.ap?'日程・候補者':'候補者・日程・定数'}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`;
+  const cn=candNames(e),who=cn.official?'立候補者一覧':cn.names.length?'立候補予定者':'候補者';
+  const title=`${e.name} ${year(e)}｜${e.ap?`${who}・日程`:`${who}・日程・定数`}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`;
   const desc=describe(e);
   write(u,page({title,desc,canon:abs(u),body,ld:[crumbLd(items),eventLd(e,u,`${e.name}（${year(e)}年）`,desc),faqLd(faqQA(e))].filter(Boolean)}));
   sm.push([abs(u),'0.8']);
@@ -233,7 +234,7 @@ ${faqHtml(qa,guideMore)}
 <p style="margin-top:20px"><a href="${encodeURI(u)}">${esc(e.name)}の全選挙区・日程</a>　<a href="/">郵便番号で、あなたが投票できる選挙をさがす</a></p>
 <p class="src">このページは ${fmt(today)} 時点のデータです。日程・候補者は変わることがあります。最新の情報は選挙管理委員会でご確認ください。</p></div>`;
     const dd=`${e.name}の${dn}（${d.a}）。定数${d.s}、${off?'候補者':'立候補予定者'}${d.c.length}人：${names.slice(0,8).join('、')}${names.length>8?' ほか':''}。投票日は${when(e)}。`;
-    write(du,page({title:`${short(e.name)} ${year(e)} ${dn}｜${off?'候補者':'立候補予定者'}${d.c.length}人・定数${d.s}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`,desc:dd,canon:abs(du),body:b,ld:[crumbLd(its),eventLd(e,du,`${e.name} ${dn}（${year(e)}年）`,dd),faqLd(qa)].filter(Boolean)}));
+    write(du,page({title:`${e.name} ${year(e)} ${dn}｜${off?'候補者':'立候補予定者'}${d.c.length}人・定数${d.s}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`,desc:dd,canon:abs(du),body:b,ld:[crumbLd(its),eventLd(e,du,`${e.name} ${dn}（${year(e)}年）`,dd),faqLd(qa)].filter(Boolean)}));
     sm.push([abs(du),'0.7']);
   }
 }
