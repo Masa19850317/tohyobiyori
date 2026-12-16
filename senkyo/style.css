@@ -52,6 +52,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--sky);white-space:nowrap}
 .tag.hot{background:var(--coral);color:#fff}
 .tag.gray{background:light-dark(#5b6170,#3a4459);color:#fff}
+.tag.op{background:transparent;color:var(--sub);border:1px solid var(--line);padding:1px 9px}
+.tag.ok{background:var(--soft);color:var(--sky);border:1px solid var(--sky);padding:1px 9px}
 .meta{font-size:14px;color:var(--sub)}
 .ad{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--sub);font-size:13px;background:light-dark(#fafbfd,#101a2e);margin:16px 0}
 .ad b{display:block;font-size:11px;letter-spacing:0;color:var(--sub)}
