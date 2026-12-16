@@ -385,9 +385,11 @@ for(const a of TP_ARTS){const u=kurl(a),it=[['トップ','/'],[a.kind==='コラ�
 // 運営・編集方針（/about/）：検索エンジンやAIが、情報の出どころと更新のしかたを確かめられるように
 {const it=[['トップ','/'],['投票日和について','/about/']];
   write('/about/',page({title:'投票日和について（運営・編集方針・情報源）｜投票日和',desc:'選挙情報サイト「投票日和」の編集方針。選挙管理委員会・総務省・官報・報道をもとに、全国の選挙日程と候補者、政治・選挙ニュースを毎日更新しています。',canon:SITE+'/about/',
-    ld:[crumbLd(it),{'@context':'https://schema.org','@type':'AboutPage',name:'投票日和について',url:SITE+'/about/',inLanguage:'ja',dateModified:today,about:{'@type':'Organization',name:'投票日和',alternateName:'とうひょうびより',url:SITE+'/',logo:OG,email:'info@tohyobiyori.jp'}}],
+    ld:[crumbLd(it),{'@context':'https://schema.org','@type':'AboutPage',name:'投票日和について',url:SITE+'/about/',inLanguage:'ja',dateModified:today,about:{'@type':'Organization',name:'投票日和',alternateName:['とうひょうびより','投票日和運営事務局'],url:SITE+'/',logo:OG,email:'info@tohyobiyori.jp',foundingDate:'2026-11',address:{'@type':'PostalAddress',addressCountry:'JP',addressRegion:'茨城県'},founder:{'@type':'Person',name:'上野'}}}],
     body:`<div class="wrap">${crumb(it)}<article><h1>投票日和について</h1>
 <p>投票日和（とうひょうびより）は、全国の選挙日程・候補者・開票結果と、政治・選挙のニュースを毎日更新する選挙情報サイトです。「今日は、投票日和。」を合言葉に、自分が投票できる選挙を誰でもすぐ見つけられることを目指しています。</p>
+<h2 style="font-size:22px;margin-top:24px">運営者</h2>
+<table class="info"><tbody><tr><th>運営</th><td>投票日和運営事務局（代表 上野）</td></tr><tr><th>所在地</th><td>茨城県</td></tr><tr><th>運営開始</th><td>2026年11月</td></tr><tr><th>連絡先</th><td><a href="mailto:info@tohyobiyori.jp">info@tohyobiyori.jp</a></td></tr></tbody></table>
 <h2 style="font-size:22px;margin-top:24px">掲載しているもの</h2>
 <ul><li>選挙の日程・定数・選挙区・候補者：<a href="/senkyo/">全国の選挙一覧</a>（${list.length}件）、<a href="/senkyo/${curM}/">今月の選挙</a></li><li>政治・選挙ニュース：<a href="/news/">毎朝まとめる国政・選挙・自治体の動き</a></li><li>特集・解説：<a href="/kiji/">選挙の見どころ・自治体の動き</a>、<a href="/column/">コラム</a></li><li>選挙の基礎知識：<a href="/guide/">投票のしかた・期日前投票・選挙権など</a></li></ul>
 <h2 style="font-size:22px;margin-top:24px">情報源</h2>
