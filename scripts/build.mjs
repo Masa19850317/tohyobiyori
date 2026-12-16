@@ -114,7 +114,28 @@ function describe(e){
   if(e.seats)s+=`、定数${e.seats}`;
   s+='。';
   if(names.length)s+=`${official?'候補者':'立候補予定者'}：${names.slice(0,8).join('、')}${names.length>8?` ほか（計${names.length}人）`:''}。`;
+  else if(noNamesYet(e))s+=noNamesText(e);
   else s+='日程・定数・候補者を掲載しています。';
+  return s;
+}
+// 告示日を過ぎたのに候補者名をまだ載せていない選挙（「告示日の届出後に掲載します」のままだと、古い情報としてAI・検索に拾われる）
+const noNamesYet=e=>!e.ap&&!e.mk&&e.kokuji&&days(e.kokuji)<=0&&!candNames(e).names.length;
+const eocOf=e=>{const p=prefOf(e),m=muniOf(e);return m?m+'選挙管理委員会':isPref(p)?p+'選挙管理委員会':'選挙管理委員会';};
+const noNamesText=e=>past(e)?`このサイトでは候補者・結果をまだ掲載していません。${eocOf(e)}の発表をご確認ください。`:`${fmt(e.kokuji)}に立候補の届出が締め切られました。このサイトでは候補者名をまだ掲載できていません。${eocOf(e)}の立候補者一覧をご確認ください。`;
+// ページ冒頭の要約（結論を先に1段落で。検索結果やAIの回答に引用されやすい形）
+function summary(e){
+  const {names,official}=candNames(e);const mk=e.mk?'（見込み）':'';
+  let s=`${e.name}は、${e.pref.replace(' ','')}で${past(e)?'行われた':'行われる'}選挙です。`;
+  if(e.ap)s+=`投票日はまだ決まっておらず、${year(e)}年${e.ap}の見込みです。`;
+  else{
+    s+=`投票日は${fmtw(e.date)}${mk}`;
+    if(e.kokuji)s+=`、告示日は${fmtw(e.kokuji)}${mk}`;
+    s+=past(e)?'でした。':'です。';
+    if(e.kokuji&&e.kokuji<e.date&&!past(e))s+=`期日前投票は${fmtw(addDay(e.kokuji,1))}から${fmtw(addDay(e.date,-1))}までです${mk}。`;
+  }
+  if(e.seats)s+=`定数は${e.seats}人です。`;
+  if(names.length)s+=`${official?'届出のあった候補者':'立候補予定者'}は${names.length}人（${names.slice(0,12).join('、')}${names.length>12?' ほか':''}）です。`;
+  else if(noNamesYet(e))s+=noNamesText(e);
   return s;
 }
 function schedule(e){
@@ -135,7 +156,7 @@ function faqQA(e){
   if(e.seats)qa.push([`定数は何人ですか？`,`${e.seats}人です。`]);
   const pv0=DD(e)&&DD(e).prev;const pv=Array.isArray(pv0)?pv0.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''))[0]:pv0;
   if(pv&&pv.date)qa.push([`前回の${s}はどうでしたか？`,`前回は${fmt(pv.date)}に行われました。${pv.turnout?`投票率は${pv.turnout}でした。`:''}${pv.note||''}`]);
-  qa.push([`誰が立候補していますか？`,names.length?`${official?'届出のあった候補者':'報道などで立候補の意向が伝えられている人'}は、${names.slice(0,12).join('、')}${names.length>12?` ほか（計${names.length}人）`:''}です。${official?'':'告示日の届出で正式に決まります。'}`:`このサイトではまだ掲載していません。${e.kokuji?`告示日（${fmt(e.kokuji)}${e.mk?'・見込み':''}）の立候補届出後に掲載します。`:''}`]);
+  qa.push([`誰が立候補していますか？`,names.length?`${official?'届出のあった候補者':'報道などで立候補の意向が伝えられている人'}は、${names.slice(0,12).join('、')}${names.length>12?` ほか（計${names.length}人）`:''}です。${official?'':'告示日の届出で正式に決まります。'}`:noNamesYet(e)?noNamesText(e):`このサイトではまだ掲載していません。${e.kokuji?`告示日（${fmt(e.kokuji)}${e.mk?'・見込み':''}）の立候補届出後に掲載します。`:''}`]);
   if(local&&e.type!=='統一地方選（後半）')qa.push(['投票できるのはどんな人ですか？','日本国民で満18歳以上、その自治体に引き続き3か月以上住所がある人です。選挙人名簿に登録されている必要があります。']);
   qa.push(['どこで投票できますか？','自宅に届く投票所入場券に書かれた投票所で投票します。入場券を忘れても、本人であることが確認できれば投票できます。']);
   return qa;
@@ -204,7 +225,8 @@ for(const e of list){
   const items=[['トップ','/'],['選挙一覧','/senkyo/'],...(isPref(p)?[[p,prefUrl(p)]]:[]),...(m&&isPref(p)?[[m,muniUrl(p,m)]]:[]),[e.name,u]];
   const body=fixLinks(election(e))
     .replace(/<div class="crumb">[\s\S]*?<\/div>/,crumb(items))
-    .replace(/<h1>([\s\S]*?)<\/h1>/,(x,t)=>`<h1>${t}（${year(e)}年）</h1><p class="meta" style="margin:4px 0 0">${esc(short(e.name))} ${year(e)}｜${esc(e.ap?year(e)+'年'+e.ap:fmt(e.date)+'投票')}</p>`)
+    .replace(/<h1>([\s\S]*?)<\/h1>/,(x,t)=>`<h1>${t}（${year(e)}年）</h1><p class="meta" style="margin:4px 0 0">${esc(short(e.name))} ${year(e)}｜${esc(e.ap?year(e)+'年'+e.ap:fmt(e.date)+'投票')}</p><p class="lead" style="margin:12px 0 0">${esc(summary(e))}</p>`)
+    .replace(/<h2 [^>]*display:none[^>]*>[\s\S]*?<\/h2>/,'')
     .replace(/<p class="src">出典：[\s\S]*<\/div>$/,m0=>`${distNav(e)}${newsRel(e)}<h2 style="font-size:22px;margin-top:28px">日程</h2>${schedule(e)}${faq(e)}${related(e)}${m0.replace(/<\/div>$/,'')}<p class="src">このページは ${fmt(today)} 時点のデータです。</p></div>`);
   const cn=candNames(e),who=cn.official?'立候補者一覧':cn.names.length?'立候補予定者':'候補者';
   const title=`${e.name} ${year(e)}｜${e.ap?`${who}・日程`:`${who}・日程・定数`}（${e.ap?year(e)+'年'+e.ap:md(e.date)+'投票'}）｜投票日和`;
