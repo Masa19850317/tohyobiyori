@@ -20,6 +20,7 @@ window.track=function(n,p){try{if(GA_ID)gtag('event',n,p||{})}catch(e){}};</scri
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="全国の選挙日程・候補者・開票結果を毎日更新する選挙情報サイト「投票日和（とうひょうびより）」。知事選・県議選・市長選・市議選・町村長選から国政選挙まで、郵便番号であなたが投票できる選挙がすぐわかります。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: friendly civic guide, clear and fair, like a good local newspaper on a sunny morning
@@ -266,9 +267,11 @@ footer a{color:#fff}
 @media(max-width:760px){.hgrid,.edit,.plans,.two,.join{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.pv{position:static}.hd nav a.opt{display:none}}
 @media(max-width:600px){.fc{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.fc b{font-size:22px}.fc div{padding:12px}.cand{grid-template-columns:84px minmax(0,1fr)}.av{width:84px;height:100px}.cand h3{font-size:20px}.votes{margin-left:0}.logo small{display:none}.cmp{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.ecard,.toast{transition:none}}
+/* 画面を組み立てる前後で、下の都道府県リンク・フッターが動かないように（CLS対策） */
+main#app{min-height:100vh}
 </style>
 <script type="application/ld+json">
-[{"@context":"https://schema.org","@type":"WebSite","name":"投票日和","alternateName":["とうひょうびより","tohyobiyori"],"url":"https://tohyobiyori.jp/","inLanguage":"ja","description":"全国の選挙日程・候補者・開票結果を毎日更新する選挙情報サイト"},{"@context":"https://schema.org","@type":"Organization","name":"投票日和","alternateName":"投票日和運営事務局","url":"https://tohyobiyori.jp/","logo":"https://tohyobiyori.jp/og.png","email":"info@tohyobiyori.jp","foundingDate":"2026-11","address":{"@type":"PostalAddress","addressCountry":"JP","addressRegion":"茨城県"},"founder":{"@type":"Person","name":"上野"}}]
+[{"@context":"https://schema.org","@type":"WebSite","@id":"https://tohyobiyori.jp/#website","name":"投票日和","alternateName":["とうひょうびより","tohyobiyori"],"url":"https://tohyobiyori.jp/","inLanguage":"ja","description":"全国の選挙日程・候補者・開票結果を毎日更新する選挙情報サイト","publisher":{"@id":"https://tohyobiyori.jp/#org"}},{"@context":"https://schema.org","@type":"Organization","@id":"https://tohyobiyori.jp/#org","name":"投票日和","alternateName":["とうひょうびより","投票日和運営事務局"],"url":"https://tohyobiyori.jp/","logo":{"@type":"ImageObject","url":"https://tohyobiyori.jp/img/logo.png","width":512,"height":512},"email":"info@tohyobiyori.jp","foundingDate":"2026-11","address":{"@type":"PostalAddress","addressCountry":"JP","addressRegion":"茨城県"},"founder":{"@type":"Person","name":"上野"}}]
 </script>
 </head>
 <body>

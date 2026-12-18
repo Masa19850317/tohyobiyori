@@ -242,3 +242,5 @@ footer a{color:#fff}
 @media(max-width:760px){.hgrid,.edit,.plans,.two,.join{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.pv{position:static}.hd nav a.opt{display:none}}
 @media(max-width:600px){.fc{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.fc b{font-size:22px}.fc div{padding:12px}.cand{grid-template-columns:84px minmax(0,1fr)}.av{width:84px;height:100px}.cand h3{font-size:20px}.votes{margin-left:0}.logo small{display:none}.cmp{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.ecard,.toast{transition:none}}
+/* 画面を組み立てる前後で、下の都道府県リンク・フッターが動かないように（CLS対策） */
+main#app{min-height:100vh}

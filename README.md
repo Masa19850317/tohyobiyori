@@ -17,7 +17,9 @@
 | `llms.txt`・`news/feed.xml`・`about/` | build.mjs が作る。AI検索向けのサイト案内（llms.txt）、ニュースのRSS、運営・編集方針のページ。手で編集しない |
 | `sitemap.xml` | build.mjs が作る。lastmod は、前回作ったページと中身（「○時点のデータ」「最終更新」などの日付を除く）が同じなら前回の日付を引き継ぎ、変わったページだけ今日の日付にする |
 | `.github/workflows/indexnow.yml`・`b7970ae9c18ca19a1996d5a9a245af90.txt` | sitemap.xml が変わって main に push されると、lastmod が変わった URL を IndexNow（Bing など）に知らせる。txt は IndexNow の鍵なので消さない |
-| `og.png` | SNS で共有されたときに表示される画像 |
+| `og.png` | SNS で共有されたときに表示される共通の画像（ページごとの画像がないとき） |
+| `scripts/og.mjs`・`img/og/`・`img/logo.png` | build.mjs が作る。選挙・特集・コラムのページごとの SNS 用画像（1200×630、選挙名・地域・投票日などを入れる）と、構造化データ用のロゴ。文字が変わったときだけ作り直す（`img/og/manifest.json`）。Playwright がない環境では作らず、共通の og.png を使う。手で編集しない |
+| 構造化データ | build.mjs が全ページに WebPage（dateModified＝sitemap の lastmod）と運営元（Organization）を付ける。公式SNSを作ったら build.mjs の `SAME_AS` にURLを足す |
 | `scripts/check.mjs` | データ確認。`node scripts/check.mjs` で全ページを描画してエラーがないか確認します |
 | `jin.js` | 陣営プランの掲載内容。1件ずつ `// <jin:ID>` で囲んだ JSON。受付サーバーが書き換えます |
 | `img/` | 陣営の写真（受付サーバーが置きます） |
