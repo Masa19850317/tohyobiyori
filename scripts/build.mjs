@@ -191,11 +191,12 @@ const faqLd=qa=>({'@context':'https://schema.org','@type':'FAQPage',mainEntity:q
 function eventLd(e,u,name,desc,img){
   if(e.ap)return null;
   const p=prefOf(e),m=muniOf(e);
-  const org=m?m+'選挙管理委員会':isPref(p)?p+'選挙管理委員会':'';
+  // 全国規模の選挙（統一地方選・国政選挙など）は選挙制度を所管する総務省を主催者とする
+  const org=m?m+'選挙管理委員会':isPref(p)?p+'選挙管理委員会':'総務省';
   return {'@context':'https://schema.org','@type':'Event',name,description:desc,startDate:e.date,endDate:e.date,
     eventStatus:'https://schema.org/EventScheduled',eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',
     location:{'@type':'Place',name:e.pref.replace(' ',''),address:{'@type':'PostalAddress',addressCountry:'JP',...(isPref(p)?{addressRegion:p}:{}),...(m?{addressLocality:m}:{})}},
-    ...(org?{organizer:{'@type':'GovernmentOrganization',name:org}}:{}),url:abs(u),image:img||OG};
+    organizer:{'@type':'GovernmentOrganization',name:org,...(org==='総務省'?{url:'https://www.soumu.go.jp/'}:{})},url:abs(u),image:img||OG};
 }
 function related(e){
   const p=prefOf(e),m=muniOf(e);
