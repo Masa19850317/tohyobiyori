@@ -8,6 +8,7 @@
 <!--ga--><script>window.GA_ID='G-LDZVSYQVWM';window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 if(GA_ID){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(g);gtag('js',new Date());gtag('config',GA_ID);}
 window.track=function(n,p){try{if(GA_ID)gtag('event',n,p||{})}catch(e){}};</script><!--/ga-->
+<!--ads--><!--/ads-->
 <title>投票日和｜全国の選挙日程・候補者・開票結果（毎日更新）</title>
 <link rel="canonical" href="https://tohyobiyori.jp/">
 <meta property="og:title" content="投票日和｜全国の選挙日程・候補者・開票結果（毎日更新）">
@@ -317,16 +318,19 @@ const E=[];
 const LASTY=()=>E.reduce((a,e)=>e.date>a?e.date:a,'').slice(0,4);
 const typeOf=n=>/衆議院|参議院/.test(n)?'国政':n.includes('知事')?'知事':/[都道府県]議会/.test(n)&&!/[市町村]議会/.test(n)?'都道府県議':n.includes('議会議員')?'市区町村議':'市区町村長';
 const SRC27='選挙ナビ（senkyonavi.jp）「2027年の選挙日程」掲載情報（2026年11月17日時点）';
+/* 2027年統一地方選挙：投票日・告示日は臨時特例法（2026年11月11日成立・18日公布）で確定 */
+const TOUITSU=d=>d==='2027-04-11'||d==='2027-04-25';
+const SRC_TOUITSU='投票日・告示日：総務省「地方公共団体の議会の議員及び長の選挙期日等の臨時特例に関する法律」（2026年11月18日公布）';
 let ri=0;
 /* 同じ選挙名が複数年にあるとき：DIST・EX は '選挙名@YYYY' を優先し、無印のキーはいちばん早い回だけに使う */
 const FIRSTD={};(RAW+'\n'+RAW2).split('\n').forEach(l=>{const [d,,n]=l.split('|');if(n&&(!FIRSTD[n]||d<FIRSTD[n]))FIRSTD[n]=d;});
 const exOf=(n,d)=>EX[n+'@'+d.slice(0,4)]||(FIRSTD[n]===d?EX[n]:null)||{};
 (RAW+'\n'+RAW2).split('\n').forEach(l=>{const [d,k,n,p,m]=l.split('|');const ap=d.length===7;const muni=n.match(/^(.+?[市区町村])(長|議会)/);const x=exOf(n,d);
  E.push({id:'r'+(++ri),rd:d,name:n,dist:'',pref:p+(muni&&!/[都道府県]議会/.test(n.replace(/[市町村]議会/,''))?' '+muni[1]:''),date:ap?d+'-15':d,ap:ap?k.slice(1):'',mk:m==='見込み',kokuji:ap?'':(k.length>5?k:d.slice(0,5)+k),seats:x.seats||(/知事|長選挙/.test(n)?1:null),type:typeOf(n),cands:[],
-  src:x.src||(d>='2028'?'前回の選挙の投票日と任期（4年）、選挙管理委員会の任期満了日一覧などから見込んだ時期':d<'2027'?'各選挙管理委員会の公表日程（2026年11月17日時点で確認）':n.includes('北九州')?'北九州市選挙管理委員会の決定（2026年7月21日、報道による）':SRC27),
-  note:x.note||(m==='見込み'?(n.includes('再選挙')?'2026年11月15日の選挙で法定得票数に達した候補者がいなかったための再選挙です。日程は報道ベースの見込みで、市選挙管理委員会の決定後に更新します。':'統一地方選挙の投票日は、臨時特例法の成立で正式に決まります。表示している日付は見込みです。'):ap?(d>='2028'?'任期満了の時期から見込んだ時期です。投票日・告示日は未定で、決まりしだい更新します。任期途中の辞職や解散があると時期が変わります。':'投票日・告示日は未定です。決まりしだい更新します。'):'')});});
-E.push({id:'touitsu-late',name:'統一地方選挙 後半戦',dist:'市区町村長・市区町村議会議員選挙',pref:'全国',date:'2027-04-25',ap:'',mk:true,kokuji:'2027-04-18',seats:null,type:'統一地方選（後半）',cands:[],count:925,src:SRC27,
- note:'政令指定都市以外の市・特別区・町村の長と議員の選挙、あわせて925件（見込み）。告示日は市・特別区が4月18日、町村が4月20日の見込みです。都道府県別の件数：北海道181、東京65、愛知46、長野44、福岡38、埼玉36、大阪31、奈良30、群馬28、千葉26、熊本26、岐阜25 ほか。各選挙のページは順次作成します。'});
+  src:x.src||(d>='2028'?'前回の選挙の投票日と任期（4年）、選挙管理委員会の任期満了日一覧などから見込んだ時期':d<'2027'?'各選挙管理委員会の公表日程（2026年11月17日時点で確認）':n.includes('北九州')?'北九州市選挙管理委員会の決定（2026年7月21日、報道による）':TOUITSU(d)?SRC_TOUITSU+'／対象の選挙：'+SRC27:SRC27),
+  note:x.note||(m==='見込み'?(n.includes('再選挙')?'2026年11月15日の選挙で法定得票数に達した候補者がいなかったための再選挙です。日程は報道ベースの見込みで、市選挙管理委員会の決定後に更新します。':'日程は見込みです。選挙管理委員会の決定後に更新します。'):TOUITSU(d)?'2027年の統一地方選挙で行われる選挙です。投票日と告示日は、2026年11月に成立した臨時特例法で決まりました。':ap?(d>='2028'?'任期満了の時期から見込んだ時期です。投票日・告示日は未定で、決まりしだい更新します。任期途中の辞職や解散があると時期が変わります。':'投票日・告示日は未定です。決まりしだい更新します。'):'')});});
+E.push({id:'touitsu-late',name:'統一地方選挙 後半戦',dist:'市区町村長・市区町村議会議員選挙',pref:'全国',date:'2027-04-25',ap:'',mk:false,kokuji:'2027-04-18',seats:null,type:'統一地方選（後半）',cands:[],count:925,src:SRC_TOUITSU+'／件数：'+SRC27,
+ note:'政令指定都市以外の市・特別区・町村の長と議員の選挙、あわせて925件（見込み）。投票日（4月25日）と告示日（市・特別区は4月18日、町村は4月20日）は、2026年11月に成立した臨時特例法で決まりました。都道府県別の件数：北海道181、東京65、愛知46、長野44、福岡38、埼玉36、大阪31、奈良30、群馬28、千葉26、熊本26、岐阜25 ほか。各選挙のページは順次作成します。'});
 const DD=e=>!e.rd?DIST[e.name]:(DIST[e.name+'@'+e.rd.slice(0,4)]||(FIRSTD[e.name]===e.rd?DIST[e.name]:undefined));
 const distOf=e=>{const d=DD(e);if(!d||!d.list||e.smp)return null;return d.list.split('\n').map(l=>{const [n,a,s]=l.split('|');const c=d.cands[n];return {n,a,s:+s,src:c&&c.src,off:c&&c.off,c:c&&c.c?c.c.split('\n').map(x=>{const [nm,age,p,st,nt,v,w]=x.split('|');return {nm,age,p,st,nt,v,w}}):null}})};
 
@@ -389,7 +393,9 @@ function kijiList(){return `<div class="wrap band"><p class="crumb" style="font-
 function artPage(a){const col=a.kind==='コラム';return `<article class="artp"><p class="crumb"><a href="#home">トップ</a> ／ <a href="#${col?'column':'kiji'}">${col?'コラム':'特集・解説'}</a> ／ ${esc(a.kind)}</p><span class="tag hot">${esc(col?'コラム・'+(a.tag||'論点整理'):a.kind)}</span><h1>${esc(a.t)}</h1><p class="meta">${esc(a.asof||a.d+'時点の公表資料・報道に基づく')}｜投票日和 編集部</p><p class="lead">${esc(a.lead)}</p>${a.body||''}<p style="margin-top:28px"><a class="btn" href="#${col?'column':'kiji'}">${col?'コラム':'特集・解説'}の一覧へ</a></p></article>`;}
 const newsCard=([c,t,col,dt,href])=>`<a class="art" href="${href}"><svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="${col}"/><circle cx="260" cy="40" r="60" fill="#fff" opacity=".18"/><rect x="24" y="70" width="90" height="56" rx="8" fill="#fff" opacity=".9"/><rect x="40" y="82" width="58" height="6" rx="3" fill="${col}"/><rect x="40" y="96" width="40" height="6" rx="3" fill="${col}" opacity=".6"/></svg><div><span class="tag">${c}</span><h3>${t}</h3><span class="meta">${dt}</span></div></a>`;
 const nmKey=s=>String(s||'').replace(/[\s　]/g,'');
-const jinActive=j=>{const t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);return (!j.from||j.from<=t)&&(!j.until||t<=j.until)};
+/* 陣営プラン（有料掲載）は、契約期間内でも elect の選挙の告示日〜投票日は表示しない（公職選挙法142条の6：選挙運動期間中の有料インターネット広告の禁止への対応）。until の入れ忘れがあっても止まる */
+const jinFrozen=(j,t)=>E.some(e=>(j.elect||[]).includes(e.name)&&e.kokuji&&!e.ap&&(k=>k<=t&&t<=e.date)(e.kokuji>e.date?(+e.kokuji.slice(0,4)-1)+e.kokuji.slice(4):e.kokuji));
+const jinActive=(j,t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10))=>(!j.from||j.from<=t)&&(!j.until||t<=j.until)&&!jinFrozen(j,t);
 /* 顔写真は陣営プランの掲載期間（告示で止まる）が終わっても候補者一覧に出す */
 const jinPh=(nm,ename)=>JN.find(j=>/^https:\/\//.test(j.photo||'')&&nmKey(j.n)===nmKey(nm)&&(!ename||(j.elect||[]).includes(ename)));
 const jinOf=(nm,ename)=>JN.find(j=>jinActive(j)&&nmKey(j.n)===nmKey(nm)&&(!ename||(j.elect||[]).includes(ename)));
@@ -401,7 +407,8 @@ const fmt=d=>{const [y,m,dd]=d.split('-');return `${y}年${+m}月${+dd}日`};
 const days=d=>Math.ceil((new Date(d+'T00:00:00+09:00')-new Date())/864e5);
 const eOf=c=>E.find(e=>!e.done&&e.cands.includes(c));
 const av=(c,w=110,h=132)=>`<svg class="av" viewBox="0 0 110 132" role="img" aria-label="${esc(c.n)}のイメージ"><rect width="110" height="132" rx="12" fill="${c.col}"/><circle cx="55" cy="54" r="24" fill="#ffffff" opacity=".9"/><path d="M14 132c4-30 20-44 41-44s37 14 41 44z" fill="#ffffff" opacity=".9"/><text x="55" y="62" text-anchor="middle" font-size="22" font-weight="700" fill="${c.col}" font-family="Zen Maru Gothic,sans-serif">${esc(c.n[0])}</text></svg>`;
-const ad=(t='バナー広告 728×90 / 320×100')=>`<div class="ad"><b>広告</b>${t}</div>`;
+/* 広告枠。広告（AdSense など）の審査が通るまでは何も表示しない。始めるときは <head> の <!--ads--> の間に配信タグを入れる（README「広告」） */
+const ad=()=>'';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400)};
 
 function ecard(e){
@@ -818,7 +825,7 @@ function plans(){
   <h2 style="font-size:22px;margin:36px 0 12px">お申し込みから掲載まで</h2>
   <ol style="padding-left:1.3em"><li><b>申込フォームを送信</b>　区分とお支払い方法を選びます。</li><li><b>本人確認</b>　運営から事務所またはご本人にお電話し、ご本人・陣営からの申込であることを確認します。</li><li><b>お支払い</b>　カード払いは申込直後に決済画面へ進みます。請求書払いは本人確認後に請求書をお送りします。</li><li><b>掲載</b>　陣営ページの原稿をお送りいただき、運営が内容を確認して公開します（通常3営業日以内）。</li></ol>
   <h2 style="font-size:22px;margin:36px 0 12px">よくある質問</h2>
-  <p><b>Q. 選挙期間中はどうなりますか？</b><br>告示日から投票日までは、新規のお申込みと掲載内容の変更を停止します（誤りの修正を除く）。法令に適合させるため、運営の判断で陣営プランの掲載を止め、フリープランの表示にすることがあります。その場合も、6か月分の月額料金はお支払いいただきます。</p>
+  <p><b>Q. 選挙期間中はどうなりますか？</b><br>告示日から投票日までは、陣営プランのページとキャッチコピーを表示しません（フリープランと同じ表示になります）。新規のお申込みと掲載内容の変更も停止します（誤りの修正を除く）。選挙運動期間中の有料インターネット広告を禁じる公職選挙法に対応するためです。投票日の翌日から、契約期間内であれば表示を再開します。この期間も月額料金は発生します。</p>
   <p><b>Q. 政務活動費で支払えますか？</b><br>認められるかどうかは議会・自治体ごとに異なります。事前に議会事務局へご確認ください。請求書・領収書は発行します。</p>
   <p><b>Q. 途中で解約できますか？</b><br>最低利用期間（6か月）の途中で解約したり、フリープランに変更したりした場合も、6か月分の月額料金はお支払いいただきます（日割り・返金はありません）。運営が掲載を止めた場合も同じです。最低利用期間の後は、更新月の前月末までのご連絡で解約できます。詳しくは<a href="#terms">利用規約</a>をご覧ください。</p>
   <p><b>Q. 料金を払うと一覧で上に表示されますか？</b><br>いいえ。表示順はどのプランでも選挙管理委員会への届出順です。</p>

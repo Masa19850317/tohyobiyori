@@ -77,7 +77,7 @@ const upFirst=a=>[...a.filter(e=>!past(e)),...a.filter(past).reverse()];
 
 // 共通部品（index.html から取り出す）
 const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
-const verify=(html.match(/<meta name="google-site-verification"[^>]*>/)||[''])[0]+'\n'+(html.match(/<meta name="msvalidate\.01"[^>]*>/)||[''])[0]+'\n'+(html.match(/<!--ga-->[\s\S]*?<!--\/ga-->/)||[''])[0];
+const verify=(html.match(/<meta name="google-site-verification"[^>]*>/)||[''])[0]+'\n'+(html.match(/<meta name="msvalidate\.01"[^>]*>/)||[''])[0]+'\n'+(html.match(/<!--ga-->[\s\S]*?<!--\/ga-->/)||[''])[0]+(html.match(/<!--ads-->[\s\S]+?<!--\/ads-->/)||[''])[0];
 const STATIC={'news-all':'/news/',kiji:'/kiji/',column:'/column/','a-uscr':'/kiji/a-uscr/'};
 const staticOf=id=>STATIC[id]||(/^k-[a-z0-9-]+$/.test(id)&&TP_ARTS.some(a=>a.id===id)?`/kiji/${id.slice(2)}/`:/^c-[a-z0-9-]+$/.test(id)&&COLS.some(c=>c.id===id)?`/column/${id.slice(2)}/`:'');
 const fixLinks=s=>s.replace(/href="\/?#([^"]*)"/g,(m,id)=>`href="${url[id]?encodeURI(url[id]):staticOf(id)||(id&&id!=='home'?'/#'+id:'/')}"`);
