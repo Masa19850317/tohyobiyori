@@ -13,7 +13,7 @@
  * （SECRET・SHEET_ID・FOLDER_ID は setup() が作ります）
  */
 
-const DEF = {GH_REPO: 'Masa19850317/tohyobiyori', GH_BRANCH: 'main', SITE: 'https://tohyobiyori.jp', AUTO_PUBLISH: 'true'};
+const DEF = {GH_REPO: 'tohyobiyori/tohyobiyori', GH_BRANCH: 'main', SITE: 'https://tohyobiyori.jp', AUTO_PUBLISH: 'true'};
 function cfg(k) { return PropertiesService.getScriptProperties().getProperty(k) || DEF[k] || ''; }
 
 /* ───────── 初回だけ実行 ───────── */
