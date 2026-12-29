@@ -87,7 +87,7 @@ const OG=SITE+'/og.png';
 const cards=a=>`<div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${a.map(e=>fixLinks(ecard(e))).join('')}</div>`;
 const crumb=items=>`<div class="crumb">${items.map(([n,u],i)=>i<items.length-1?`<a href="${encodeURI(u)}">${esc(n)}</a>`:esc(n)).join(' ＞ ')}</div>`;
 const crumbLd=items=>({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:items.map(([n,u],i)=>({'@type':'ListItem',position:i+1,name:n,item:SITE+encodeURI(u)}))});
-const prefNav=()=>`<nav class="wrap" aria-label="都道府県から選挙をさがす" style="padding-block:24px"><h2 style="font-size:18px;margin:0 0 10px">都道府県から選挙をさがす</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${prefs.map(p=>`<a href="${encodeURI(prefUrl(p))}">${esc(p)}</a>`).join('')}<a href="/senkyo/">全国の選挙一覧</a></p><h2 style="font-size:18px;margin:18px 0 10px">選挙の基礎知識</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${GUIDES.map(g=>`<a href="/guide/${g.slug}/">${esc(g.t)}</a>`).join('')}<a href="/guide/">選挙ガイド</a><a href="/news/">政治・選挙ニュース</a></p></nav>`;
+const prefNav=()=>`<nav class="wrap" aria-label="都道府県から選挙をさがす" style="padding-block:24px"><h2 style="font-size:18px;margin:0 0 10px">都道府県から選挙をさがす</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${prefs.map(p=>`<a href="${encodeURI(prefUrl(p))}">${esc(p)}</a>`).join('')}${today<='2027-04-30'?'<a href="/senkyo/tohitsu-2027/">2027年 統一地方選挙</a>':''}<a href="/senkyo/">全国の選挙一覧</a></p><h2 style="font-size:18px;margin:18px 0 10px">選挙の基礎知識</h2><p style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:0">${GUIDES.map(g=>`<a href="/guide/${g.slug}/">${esc(g.t)}</a>`).join('')}<a href="/guide/">選挙ガイド</a><a href="/news/">政治・選挙ニュース</a></p></nav>`;
 
 function page({title,desc,canon,body,ld,img,noWeb}){
   img=img||OG;
@@ -229,7 +229,9 @@ function distNav(e){const a=distPages(e);if(!a.length)return '';
 const distsOfMuni=(p,m)=>list.filter(e=>!past(e)&&prefOf(e)===p&&!muniOf(e)).flatMap(e=>distPages(e).filter(d=>d.a.split('、').includes(m)).map(d=>[e,d]));
 
 // sitemap の lastmod：前回作ったページと中身（日付の表示を除く）が同じなら、前回の lastmod を引き継ぐ
-const norm=s=>String(s).replace(/ページ更新日 [^<。]*。/g,'').replace(/このページは[^<]*?時点のデータです。/g,'').replace(/最終更新 [^<。]*/g,'').replace(/<p class="meta">[^<]*更新<\/p>/g,'').replace(/"dateModified":"[^"]*"/g,'');
+const norm=s=>String(s).replace(/ページ更新日 [^<。]*。/g,'').replace(/このページは[^<]*?時点のデータです。/g,'').replace(/最終更新 [^<。]*/g,'').replace(/<p class="meta">[^<]*更新<\/p>/g,'').replace(/"dateModified":"[^"]*"/g,'')
+  // 「投票日まであと○日」などの日ごとに変わる表示も比べない（中身が変わっていないページの lastmod を毎日更新しないため）
+  .replace(/投票日まであと\d+日|きょうが投票日(です)?/g,'').replace(/<div class="count"><b>\d+<\/b>/g,'').replace(/class="tag (hot)?"/g,'');
 const oldLm={};try{for(const m of fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g))oldLm[m[1]]=m[2];}catch{}
 const oldPage={},oldIndex=norm(html);
 for(const d of ['senkyo','news','kiji','column','guide','about']){const walk=q=>{if(!fs.existsSync(q))return;for(const f of fs.readdirSync(q,{withFileTypes:true})){const r=path.join(q,f.name);if(f.isDirectory())walk(r);else if(f.name==='index.html')oldPage[path.relative(dir,r)]=norm(fs.readFileSync(r,'utf8'));}};walk(path.join(dir,d));}
@@ -340,6 +342,35 @@ ${ap.length?`<h2 style="font-size:22px;margin-top:24px">${mLabel(k)}ごろの見
   const ld=[crumbLd(its),{'@context':'https://schema.org','@type':'ItemList',name:`${mLabel(k)}の選挙`,numberOfItems:a.length,itemListElement:a.slice(0,100).map((e,j)=>({'@type':'ListItem',position:j+1,url:abs(url[e.id]),name:e.name}))}];
   write(mUrl(k),page({title:`${mLabel(k)}の選挙一覧（${a.length}件）｜投票日・候補者｜投票日和`,desc:`${mLabel(k)}に行われる全国の選挙${a.length}件の投票日・告示日・候補者。${a.slice(0,6).map(e=>`${short(e.name)}（${md(e.date)}）`).join('、')}${a.length>6?'など':''}。`,canon:abs(mUrl(k)),body:b,ld}));
   sm.push([abs(mUrl(k)),k>=curM?'0.8':'0.5']);
+}
+
+// 2027年 統一地方選挙のまとめ（/senkyo/tohitsu-2027/）：2027年4月に投票がある選挙を、投票日・種類ごとに並べる
+const TOHITSU='/senkyo/tohitsu-2027/';
+const tohitsu=list.filter(e=>!e.ap&&ym(e)==='2027-04');
+if(tohitsu.length){
+  const its=[['トップ','/'],['選挙一覧','/senkyo/'],['2027年 統一地方選挙',TOHITSU]];
+  const kind=e=>/知事選挙/.test(e.name)?'知事選挙':!muniOf(e)&&/議会議員/.test(e.name)?'道府県議会議員選挙':/市長選挙/.test(e.name)?'市長選挙':/市議会議員/.test(e.name)?'市議会議員選挙':/(区長|町長|村長)選挙/.test(e.name)?'区長・町村長選挙':'区・町村議会議員選挙';
+  const KINDS=['知事選挙','道府県議会議員選挙','市長選挙','市議会議員選挙','区長・町村長選挙','区・町村議会議員選挙'];
+  const days2=[...new Set(tohitsu.map(e=>e.date))].sort();
+  const cnt=(d,k)=>tohitsu.filter(e=>e.date===d&&kind(e)===k).length;
+  const mk=tohitsu.some(e=>e.mk);
+  const gov=tohitsu.filter(e=>kind(e)==='知事選挙');
+  const qa=[
+    ['2027年の統一地方選挙はいつですか？',`投票日和に掲載している2027年4月の選挙の投票日は、${days2.map(d=>`${fmtw(d)}（${tohitsu.filter(e=>e.date===d).length}件）`).join('と')}です。${mk?'一部は見込みの日程で、正式な日程は各選挙管理委員会の発表で確定します。':''}`],
+    ['統一地方選挙とは何ですか？','地方公共団体の首長や議員の選挙を、全国で同じ日にまとめて行うものです。4年に1度、春に行われ、都道府県・政令指定都市の選挙が先に、その他の市区町村の選挙が後に行われます。任期の関係で、すべての自治体が参加するわけではありません。'],
+    ['どの知事選挙が行われますか？',gov.length?`掲載中の知事選挙は${gov.map(e=>`${e.pref}（${md(e.date)}）`).join('、')}の${gov.length}件です。`:'掲載中の知事選挙はまだありません。'],
+    ['自分が投票できる選挙を調べるには？','投票日和のトップページで郵便番号を入力すると、住んでいる地域で行われる選挙を確認できます。都道府県・市区町村ごとの一覧からも探せます。']];
+  const b=`<div class="wrap">${crumb(its)}
+<h1>2027年 統一地方選挙（第21回）の日程・候補者</h1>
+<p>2027年4月に行われる統一地方選挙について、投票日和に掲載している選挙（${tohitsu.length}件）を、投票日と選挙の種類ごとにまとめました。各選挙のページで、告示日・選挙区・定数・候補者を確認できます。候補者や日程は、選挙管理委員会の発表や報道をもとに毎日更新しています。市区町村の選挙は、日程がわかりしだい順次追加します。</p>
+<table class="vt" style="width:100%;border-collapse:collapse;margin:16px 0" border="1" cellpadding="6"><thead><tr><th style="text-align:left">選挙の種類</th>${days2.map(d=>`<th>${md(d)}投票</th>`).join('')}</tr></thead><tbody>${KINDS.filter(k=>tohitsu.some(e=>kind(e)===k)).map(k=>`<tr><td>${k}</td>${days2.map(d=>`<td style="text-align:center">${cnt(d,k)||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+${days2.map(d=>{const a=tohitsu.filter(e=>e.date===d);return `<h2 style="font-size:22px;margin-top:24px">${fmtw(d)}投票（${a.length}件）</h2>${KINDS.filter(k=>a.some(e=>kind(e)===k)).map(k=>`<h3 style="font-size:18px;margin:16px 0 8px">${k}（${a.filter(e=>kind(e)===k).length}件）</h3>${cards(a.filter(e=>kind(e)===k))}`).join('')}`;}).join('')}
+${faqHtml(qa,guideMore)}
+<p style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px"><a href="${mUrl('2027-04')}">2027年4月の選挙一覧</a><a href="/senkyo/">全国の選挙一覧</a><a href="/guide/kijitsumae/">期日前投票のしかた</a></p>
+<p class="src">${srcLbl(false)} 最終更新 ${fmt(UPDATED)}。日程は変更されることがあります。最新の情報は各選挙管理委員会でご確認ください。</p></div>`;
+  const ld=[crumbLd(its),{'@context':'https://schema.org','@type':'ItemList',name:'2027年 統一地方選挙',numberOfItems:tohitsu.length,itemListElement:tohitsu.slice(0,100).map((e,j)=>({'@type':'ListItem',position:j+1,url:abs(url[e.id]),name:e.name}))},{'@context':'https://schema.org','@type':'FAQPage',mainEntity:qa.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}];
+  write(TOHITSU,page({title:`統一地方選挙2027の日程・候補者一覧（${tohitsu.length}件）｜知事選・県議選・市長選｜投票日和`,desc:`2027年統一地方選挙の日程と候補者。${days2.map(d=>`${md(d)}投票`).join('・')}の知事選・道府県議選・市長選・市議選など${tohitsu.length}件を掲載。${gov.slice(0,5).map(e=>short(e.name)).join('、')}${gov.length>5?'など':''}。`,canon:abs(TOHITSU),body:b,ld}));
+  sm.push([abs(TOHITSU),'0.9']);
 }
 
 // 全国の一覧
@@ -462,6 +493,7 @@ ${TP_ARTS.slice(0,10).map(a=>`<item><title>${x(a.t)}</title><link>${abs(kurl(a))
   '## 主なページ','',
   `- [全国の選挙日程一覧](${SITE}/senkyo/): 月・都道府県・市区町村ごとの選挙一覧`,
   ...nearMonths.map(k=>`- [${mLabel(k)}の選挙一覧](${SITE}${mUrl(k)}): ${mLabel(k)}に投票が行われる全国の選挙`),
+  ...(tohitsu.length?[`- [2027年 統一地方選挙](${abs(TOHITSU)}): 2027年4月の知事選・道府県議選・市長選・市議選など（${tohitsu.length}件）の日程・候補者`]:[]),
   `- [政治・選挙ニュース](${SITE}/news/): 国政・選挙・自治体の動きを毎朝まとめたもの（出典つき）`,
   `- [特集・解説](${SITE}/kiji/): 選挙の見どころ、自治体の動き`,
   `- [コラム](${SITE}/column/): 選挙で問われるテーマの論点整理`,
@@ -490,6 +522,11 @@ html=html.replace(/<meta property="og:image" content="[^"]*">/,`<meta property="
 
 // index.html の特集バー
 html=html.replace(/<a class="topnews" href="[^"]*">([\s\S]*?)<b>[\s\S]*?<\/b>/,(m,pre)=>`<a class="topnews" href="${esc(TP_FEAT.href)}">${pre}<b>${esc(TP_FEAT.bar)}</b>`);
+
+// index.html の本文（JavaScript を動かさない検索エンジン・AIクローラー向け。画面では JavaScript が #app を描き直す）
+{const up=list.filter(e=>!past(e)&&!e.ap).slice(0,12);const g=TP_DAILY[0];
+  const blk=`<!--static-home--><h2>近日の選挙</h2><ul>${up.map(e=>`<li><a href="${encodeURI(url[e.id])}">${esc(e.name)}</a>（${esc(e.pref)}）投票日 ${esc(when(e))}${e.kokuji?`・告示日 ${fmt(e.kokuji)}`:''}${e.mk?'（見込み）':''}</li>`).join('')}</ul><p><a href="/senkyo/">全国の選挙日程一覧</a>${tohitsu.length?`・<a href="${TOHITSU}">2027年 統一地方選挙</a>`:''}${up[0]?`・<a href="${mUrl(ym(up[0]))}">${mLabel(ym(up[0]))}の選挙</a>`:''}</p>${g?`<h2>今日の政治・選挙ニュース（${g.date.slice(0,4)}年${dDate(g.date)}）</h2><ul>${g.items.slice(0,8).map(i=>`<li>【${esc(i.cat)}】${esc(i.t)}</li>`).join('')}</ul><p><a href="/news/${g.date}/">この日のニュースを読む</a>・<a href="/news/">政治・選挙ニュース一覧</a></p>`:''}<h2>選挙の基礎知識</h2><ul>${GUIDES.map(x=>`<li><a href="/guide/${x.slug}/">${esc(x.t)}</a>：${esc(x.lead)}</li>`).join('')}</ul><!--/static-home-->`;
+  html=/<!--static-home-->[\s\S]*?<!--\/static-home-->/.test(html)?html.replace(/<!--static-home-->[\s\S]*?<!--\/static-home-->/,blk):html.replace('<p><a href="/senkyo/">全国の選挙の一覧を見る</a></p></div></main>',`<p><a href="/senkyo/">全国の選挙の一覧を見る</a></p>${blk}</div></main>`);}
 
 // index.html の都道府県リンク
 const nav=`<!--pref-links-->${prefNav()}<!--/pref-links-->`;
